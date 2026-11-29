@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="en" dir="auto">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pharma Sales & Stock Analyzer</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #f3f6fa;
+    --surface: #ffffff;
+    --border: #cbd5e1;
+    --text: #0b2d52;
+    --muted: #556b85;
+    --primary: #0b2d52;
+    --primary-hover: #071e38;
+    --primary-soft: #eef3f9;
+    --accent: #e8771a;
+    --accent-hover: #cf630c;
+    --accent-soft: #fff4ea;
+    --slate-blue: #9cb1cc;
+    --success-bg: #ecfdf5;
+    --success-text: #065f46;
+    --success-border: #a7f3d0;
+    --warn-bg: #fffbeb;
+    --warn-text: #92400e;
+    --warn-border: #fde68a;
+    --err-bg: #fef2f2;
+    --err-text: #991b1b;
+    --err-border: #fecaca;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(11, 45, 82, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 3px solid var(--accent);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  header .sub {
+    font-size: 0.82rem;
+    color: var(--slate-blue);
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .upload-zone {
+    border: 2px dashed var(--slate-blue);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    background: var(--primary-soft);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .upload-zone.dragover, .upload-zone:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .upload-zone input { display: none; }
+  .upload-title { font-weight: 600; font-size: 1rem; margin-bottom: 4px; color: var(--primary); }
+  .upload-hint { font-size: 0.84rem; color: var(--muted); }
+  .file-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .file-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .file-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .file-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    word-break: break-word;
+    color: var(--primary);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .badge-blue { background: #e2eaf4; color: var(--primary); }
+  .badge-purple { background: var(--accent-soft); color: var(--accent-hover); border: 1px solid #f7cfa8; }
+  .badge-teal { background: #e7eef6; color: #164475; }
+  .badge-green { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+  .badge-red { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+  .file-meta { font-size: 0.8rem; color: var(--muted); }
+  .btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--primary);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--primary-soft); border-color: var(--slate-blue); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-xs { padding: 3px 8px; font-size: 0.76rem; }
+  .btn-danger { color: #b91c1c; border-color: #fecaca; background: #fff; }
+  .btn-danger:hover { background: #fef2f2; }
+
+  .error-box {
+    background: var(--err-bg);
+    border: 1px solid var(--err-border);
+    color: var(--err-text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 12px;
+    font-size: 0.86rem;
+  }
+  .error-box ul { margin: 4px 0 0 18px; padding: 0; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab-btn:hover:not(:disabled) {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .tab-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .notice {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    margin-bottom: 12px;
+  }
+  .info-note {
+    background: var(--primary-soft);
+    border: 1px solid var(--slate-blue);
+    color: var(--primary);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    margin-bottom: 12px;
+  }
+
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .filter-box {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    background: #f9fbfe;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .filter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .filter-title { font-weight: 700; font-size: 0.88rem; color: var(--primary); }
+  .filter-count { font-size: 0.78rem; color: var(--accent-hover); font-weight: 700; }
+  .filter-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .filter-search {
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.84rem;
+    background: #fff;
+    color: var(--text);
+  }
+  .filter-search:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .filter-list {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    padding: 4px;
+  }
+  .filter-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 6px;
+    font-size: 0.83rem;
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .filter-item:hover { background: var(--primary-soft); }
+  .filter-item input { margin: 0; cursor: pointer; flex-shrink: 0; accent-color: var(--accent); }
+  .filter-item span { unicode-bidi: plaintext; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: var(--primary-soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .chk-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    color: var(--primary);
+  }
+  .chk-label input { accent-color: var(--accent); }
+  .select-control {
+    padding: 5px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--primary);
+    font-size: 0.83rem;
+    font-weight: 600;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 68vh;
+    position: relative;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.84rem;
+    background: #fff;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    border-right: 1px solid #e8eef5;
+    white-space: nowrap;
+  }
+  th {
+    background: #e6edf5;
+    color: var(--primary);
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    text-align: start;
+  }
+  th.num, td.num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  td.text-cell {
+    unicode-bidi: plaintext;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  tbody tr:hover td { background: var(--primary-soft); }
+  tr.grand-total td {
+    background: #dbe5f1 !important;
+    color: var(--primary);
+    font-weight: 800;
+    border-top: 2px solid var(--primary);
+    border-bottom: 2px solid var(--primary);
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+  }
+
+  .table-end-total-box {
+    margin-top: 10px;
+    padding: 11px 14px;
+    background: #fff8f1;
+    border: 1px solid #f4c79a;
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+  }
+  .table-end-total-label {
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .table-end-total-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .table-end-total-val {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #9a4705;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grouped-breakdown-table th.group-header {
+    text-align: center;
+    background: #dce6f2;
+    border-bottom: 1px solid var(--slate-blue);
+    height: 36px;
+  }
+  .grouped-breakdown-table th.group-header.grp-alt {
+    background: #e8eef6;
+  }
+  .grouped-breakdown-table th.group-header.grp-total {
+    background: #fff1e4;
+    color: #9a4705;
+  }
+  .grouped-breakdown-table th.sub-header {
+    top: 36px;
+    z-index: 3;
+    background: #edf2f8;
+    font-size: 0.78rem;
+    min-width: 88px;
+  }
+  .grouped-breakdown-table th.sub-header.grp-alt {
+    background: #f5f8fc;
+  }
+  .grouped-breakdown-table th.sub-header.grp-total {
+    background: #fff7ef;
+  }
+  .grouped-breakdown-table td.grp-alt {
+    background: #fafcff;
+  }
+  .grouped-breakdown-table td.grp-total {
+    background: #fffaf5;
+    font-weight: 600;
+  }
+  .grouped-breakdown-table .grp-start {
+    border-left: 2px solid var(--slate-blue) !important;
+  }
+  .grouped-breakdown-table .grp-total-start {
+    border-left: 2px solid var(--accent) !important;
+  }
+
+  .neg { color: #b91c1c; }
+  .section-heading {
+    margin: 20px 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+  }
+  details.unmatched-details {
+    margin-top: 6px;
+  }
+  details.unmatched-details summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .pill {
+    background: #fff;
+    border: 1px solid var(--warn-border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.78rem;
+    unicode-bidi: plaintext;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Pharma Sales &amp; Stock Analyzer</h1>
+    <div class="sub">Local browser processing &bull; Auto-detects Purchasing, Stock (XLSX / UTF-16 Text), and IBS files &bull; Full Arabic / RTL support</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-xs" id="dirToggleBtn" type="button" title="Switch layout direction">RTL / LTR</button>
+    <button class="btn btn-xs btn-danger" id="clearAllFilesBtn" type="button">Clear All Files</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" multiple accept=".xls,.xlsx,.csv,.txt,.tsv" />
+      <div class="upload-title">Drop up to 4 files here or click to browse</div>
+      <div class="upload-hint">Supports .xls, .xlsx, .csv, and UTF-16/UTF-8 tab/semicolon/comma text exports saved as .xls &mdash; detected strictly by content &amp; headers</div>
+    </div>
+    <div id="errorArea"></div>
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <div class="card" id="workspaceCard" style="display:none;">
+    <div class="tabs" id="tabsBar"></div>
+    <div id="viewContainer"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const ARABIC_DIGITS = {
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+    "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+    "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4",
+    "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
+  };
+
+  function parseNum(val) {
+    if (val === null || val === undefined) return 0;
+    if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+    let s = String(val)
+      .replace(/[\u00a0\u200b-\u200d\ufeff]/g, " ")
+      .trim();
+    if (!s || s === "-" || s === "—" || s === "–") return 0;
+
+    s = s.replace(/[٠-٩۰-۹]/g, ch => ARABIC_DIGITS[ch] || ch);
+    s = s.replace(/٬/g, ",").replace(/٫/g, ".");
+
+    let negative = false;
+    if (/^\(.*\)$/.test(s)) {
+      negative = true;
+      s = s.slice(1, -1).trim();
+    }
+    s = s.replace(/,/g, "").replace(/\s+/g, "");
+    if (!s || s === "-") return 0;
+
+    const num = Number(s);
+    if (!Number.isFinite(num)) return 0;
+    return negative ? -Math.abs(num) : num;
+  }
+
+  function cleanStr(val) {
+    if (val === null || val === undefined) return "";
+    return String(val)
+      .replace(/\x00/g, "")
+      .replace(/[\u00a0\ufeff]/g, " ")
+      .trim();
+  }
+
+  function normHeaderKey(val) {
+    return cleanStr(val)
+      .toLowerCase()
+      .replace(/[^a-z0-9\u0600-\u06ff]+/g, "");
+  }
+
+  function normCode(val) {
+    return cleanStr(val).replace(/\s+/g, "");
+  }
+
+  function formatInt(n) {
+    if (n === null || n === undefined || Number.isNaN(n)) return "-";
+    return Math.round(n).toLocaleString("en-US");
+  }
+
+  function formatDec(n) {
+    if (n === null || n === undefined || Number.isNaN(n)) return "-";
+    return Number(n).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function formatExact(n) {
+    if (n === null || n === undefined || Number.isNaN(n)) return "-";
+    return Number(n).toLocaleString("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 4
+    });
+  }
+
+  function isOle2OrZip(bytes) {
+    if (bytes.length >= 4) {
+      if (bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+        return true;
+      }
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function decodeTextBuffer(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let encoding = "utf-8";
+    let offset = 0;
+
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+      encoding = "utf-16le";
+      offset = 2;
+    } else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+      encoding = "utf-16be";
+      offset = 2;
+    } else if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+      encoding = "utf-8";
+      offset = 3;
+    }
+
+    const decoder = new TextDecoder(encoding);
+    let text = decoder.decode(bytes.subarray(offset));
+    text = text.replace(/^\ufeff/, "").replace(/\x00/g, "").replace(/\r\n?/g, "\n");
+    return text;
+  }
+
+  function detectDelimiter(headerLine) {
+    const candidates = ["\t", ";", ","];
+    let best = "\t";
+    let bestCount = -1;
+    for (const delim of candidates) {
+      let inQuotes = false;
+      let count = 0;
+      for (let i = 0; i < headerLine.length; i++) {
+        const ch = headerLine[i];
+        if (ch === '"') {
+          if (inQuotes && headerLine[i + 1] === '"') {
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (!inQuotes && ch === delim) {
+          count++;
+        }
+      }
+      if (count > bestCount) {
+        bestCount = count;
+        best = delim;
+      }
+    }
+    return bestCount > 0 ? best : "\t";
+  }
+
+  function parseDelimitedText(text) {
+    const rawLines = text.split("\n").filter(line => line.replace(/\x00/g, "").trim().length > 0);
+    if (!rawLines.length) return [];
+    const delim = detectDelimiter(rawLines[0]);
+    const rows = [];
+
+    for (const line of rawLines) {
+      const row = [];
+      let field = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (!inQuotes && ch === delim) {
+          row.push(field.replace(/\x00/g, "").trim());
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field.replace(/\x00/g, "").trim());
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function sheetToCleanGrid(ws) {
+    const grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+    return grid.map(r => r.map(c => cleanStr(c)));
+  }
+
+  function isPivotSummaryGrid(grid) {
+    if (!grid || grid.length === 0) return false;
+    const limit = Math.min(grid.length, 10);
+    for (let r = 0; r < limit; r++) {
+      const row = grid[r] || [];
+      const nonEmpty = row.map(cleanStr).filter(Boolean);
+      if (nonEmpty.length === 0) continue;
+      const hasRowLabels = nonEmpty.some(c => /^row\s*labels$/i.test(c) || /^column\s*labels$/i.test(c));
+      const hasSumOf = nonEmpty.some(c => /^sum\s*of\s+/i.test(c) || /^count\s*of\s+/i.test(c));
+      if (hasRowLabels && hasSumOf) return true;
+    }
+    return false;
+  }
+
+  function makeUniqueDisplayNames(items) {
+    const counts = new Map();
+    for (const item of items) {
+      counts.set(item.rawName, (counts.get(item.rawName) || 0) + 1);
+    }
+    const seen = new Map();
+    for (const item of items) {
+      const total = counts.get(item.rawName);
+      if (total > 1) {
+        const idx = (seen.get(item.rawName) || 0) + 1;
+        seen.set(item.rawName, idx);
+        item.displayName = idx === 1 ? item.rawName : `${item.rawName} (${idx})`;
+      } else {
+        item.displayName = item.rawName;
+      }
+    }
+  }
+
+  function tryParseStock(fileName, grid, containerKind, sheetName) {
+    if (!grid || grid.length < 2) return null;
+
+    let headerRowIdx = -1;
+    let normMap = null;
+    const searchLimit = Math.min(grid.length, 10);
+
+    for (let r = 0; r < searchLimit; r++) {
+      const candidate = (grid[r] || []).map(cleanStr);
+      const map = new Map();
+      candidate.forEach((h, idx) => {
+        if (h !== "") map.set(normHeaderKey(h), idx);
+      });
+      if (
+        map.has("matcode") &&
+        map.has("matdesc") &&
+        map.has("totalqty") &&
+        map.has("totalval")
+      ) {
+        headerRowIdx = r;
+        normMap = map;
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) return null;
+
+    const headerRow = grid[headerRowIdx].map(cleanStr);
+    const matCodeIdx = normMap.get("matcode");
+    const matDescIdx = normMap.get("matdesc");
+    const totalQtyIdx = normMap.get("totalqty");
+    const totalValIdx = normMap.get("totalval");
+    const matGroupIdx = normMap.get("matgroup") ?? 0;
+    const matGroupDescIdx = normMap.get("matgroupdesc") ?? 1;
+
+    const reservedIndices = new Set([
+      matGroupIdx,
+      matGroupDescIdx,
+      matCodeIdx,
+      matDescIdx,
+      totalQtyIdx,
+      totalValIdx
+    ]);
+
+    const branches = [];
+    for (let colIdx = 0; colIdx < headerRow.length; colIdx++) {
+      if (reservedIndices.has(colIdx)) continue;
+      const rawName = headerRow[colIdx];
+      if (!rawName) continue;
+      branches.push({
+        id: `stk_col_${colIdx}`,
+        colIdx,
+        rawName,
+        displayName: rawName,
+        isOther: false
+      });
+    }
+
+    makeUniqueDisplayNames(branches);
+
+    const otherBranch = {
+      id: "stk_other_unlisted",
+      colIdx: -1,
+      rawName: "Other / unlisted",
+      displayName: "Other / unlisted",
+      isOther: true
+    };
+    const allBranches = [...branches, otherBranch];
+
+    let fileGrandRow = null;
+    const productsMap = new Map();
+    const products = [];
+
+    for (let r = headerRowIdx + 1; r < grid.length; r++) {
+      const row = grid[r];
+      if (!row || row.every(c => cleanStr(c) === "")) continue;
+
+      const matGroup = cleanStr(row[matGroupIdx]);
+      const matCode = normCode(row[matCodeIdx]);
+      const matDesc = cleanStr(row[matDescIdx]);
+
+      if (matGroup === "*" || cleanStr(row[0]) === "*") {
+        fileGrandRow = row;
+        continue;
+      }
+
+      if (!matCode && !matDesc) continue;
+
+      const totalQty = parseNum(row[totalQtyIdx]);
+      const totalVal = parseNum(row[totalValIdx]);
+      const qtyByBranchId = {};
+      let listedSum = 0;
+
+      for (const b of branches) {
+        const q = parseNum(row[b.colIdx]);
+        qtyByBranchId[b.id] = q;
+        listedSum += q;
+      }
+
+      const otherQty = totalQty - listedSum;
+      qtyByBranchId[otherBranch.id] = otherQty;
+
+      const prodKey = matCode || `ROW_${r}`;
+      if (productsMap.has(prodKey)) {
+        const existing = productsMap.get(prodKey);
+        existing.totalQty += totalQty;
+        existing.totalVal += totalVal;
+        for (const b of allBranches) {
+          existing.qtyByBranchId[b.id] = (existing.qtyByBranchId[b.id] || 0) + (qtyByBranchId[b.id] || 0);
+        }
+      } else {
+        const prod = {
+          id: `stk_prod_${prodKey}`,
+          code: matCode,
+          name: matDesc || matCode,
+          displayName: matCode ? `${matDesc} (${matCode})` : matDesc,
+          matGroup,
+          matGroupDesc: cleanStr(row[matGroupDescIdx]),
+          totalQty,
+          totalVal,
+          qtyByBranchId
+        };
+        productsMap.set(prodKey, prod);
+        products.push(prod);
+      }
+    }
+
+    const appTotalQty = products.reduce((s, p) => s + p.totalQty, 0);
+    const appTotalVal = products.reduce((s, p) => s + p.totalVal, 0);
+
+    let validation = {
+      hasFileTotals: Boolean(fileGrandRow),
+      matches: false,
+      details: []
+    };
+
+    if (fileGrandRow) {
+      const fileTotalQty = parseNum(fileGrandRow[totalQtyIdx]);
+      const fileTotalVal = parseNum(fileGrandRow[totalValIdx]);
+      const qtyDiff = appTotalQty - fileTotalQty;
+      const valDiff = appTotalVal - fileTotalVal;
+
+      let branchMismatches = [];
+      for (const b of branches) {
+        const fileBranchQty = parseNum(fileGrandRow[b.colIdx]);
+        const appBranchQty = products.reduce((s, p) => s + (p.qtyByBranchId[b.id] || 0), 0);
+        if (Math.abs(appBranchQty - fileBranchQty) > 0.01) {
+          branchMismatches.push(`${b.displayName}: app ${formatExact(appBranchQty)} vs file ${formatExact(fileBranchQty)}`);
+        }
+      }
+
+      const qtyOk = Math.abs(qtyDiff) <= 0.01;
+      const valOk = Math.abs(valDiff) <= 0.05;
+      const branchesOk = branchMismatches.length === 0;
+
+      validation.matches = qtyOk && valOk && branchesOk;
+      if (!qtyOk) validation.details.push(`Qty diff: ${formatExact(qtyDiff)}`);
+      if (!valOk) validation.details.push(`Value diff: ${formatDec(valDiff)}`);
+      if (!branchesOk) validation.details.push(`Branch mismatches (${branchMismatches.length}): ${branchMismatches.slice(0, 3).join("; ")}`);
+    }
+
+    const typeLabel = sheetName
+      ? `Stock (${containerKind}) - sheet: ${sheetName}`
+      : `Stock (${containerKind})`;
+
+    return {
+      type: "stock",
+      typeLabel,
+      sheetName: sheetName || null,
+      sheetWarning: null,
+      fileName,
+      products,
+      branches: allBranches,
+      listedBranchCount: branches.length,
+      validation
+    };
+  }
+
+  function parseIbsStrict(fileName, grid, sheetName, sheetWarning) {
+    if (!grid || grid.length < 3) {
+      throw new Error(
+        `File "${fileName}", sheet "${sheetName || "(text)"}": Sheet has fewer than 3 rows; expected title row 1, header row 2, and data rows.`
+      );
+    }
+
+    let headerRowIdx = -1;
+    let normMap = null;
+    const requiredCols = [
+      ["itemcode", "Item Code"],
+      ["itemname", "Item Name"],
+      ["branchcode", "Branch Code"],
+      ["branchname", "Branch Name"],
+      ["stock", "Stock"],
+      ["salesquantity", "Sales Quantity"]
+    ];
+
+    const candidates = [1, 0, 2, 3, 4, 5, 6, 7, 8, 9].filter(idx => idx < grid.length);
+    for (const r of candidates) {
+      const row = (grid[r] || []).map(cleanStr);
+      const map = new Map();
+      row.forEach((h, idx) => {
+        if (h !== "") map.set(normHeaderKey(h), idx);
+      });
+      if (requiredCols.every(([k]) => map.has(k))) {
+        headerRowIdx = r;
+        normMap = map;
+        break;
+      }
+    }
+
+    if (headerRowIdx === -1) {
+      const row2Map = new Map();
+      (grid[1] || []).map(cleanStr).forEach((h, idx) => {
+        if (h !== "") row2Map.set(normHeaderKey(h), idx);
+      });
+      const missing = requiredCols
+        .filter(([k]) => !row2Map.has(k))
+        .map(([, label]) => label);
+      throw new Error(
+        `File "${fileName}", sheet "${sheetName || "(text)"}": Header row does not match IBS Daily Sales & Stock layout. Missing columns on Row 2: ${missing.join(", ")}.`
+      );
+    }
+
+    const dateIdx = normMap.get("date");
+    const itemCodeIdx = normMap.get("itemcode");
+    const itemNameIdx = normMap.get("itemname");
+    const branchCodeIdx = normMap.get("branchcode");
+    const branchNameIdx = normMap.get("branchname");
+    const stockIdx = normMap.get("stock");
+    const stockValIdx = normMap.get("stockvalue");
+    const salesQtyIdx = normMap.get("salesquantity");
+    const freeUnitIdx = normMap.get("freeunit");
+    const salesValIdx = normMap.get("salesvalue");
+    const totalSalesIdx = normMap.get("totalsales");
+
+    const records = [];
+    const itemsMap = new Map();
+    const branchesMap = new Map();
+    const datesSet = new Set();
+    let fileTotalRow = null;
+
+    for (let r = headerRowIdx + 1; r < grid.length; r++) {
+      const row = grid[r];
+      if (!row || row.every(c => cleanStr(c) === "")) continue;
+
+      const itemCode = normCode(row[itemCodeIdx]);
+      if (!itemCode) {
+        fileTotalRow = row;
+        continue;
+      }
+
+      const itemName = cleanStr(row[itemNameIdx]) || itemCode;
+      const branchCode = normCode(row[branchCodeIdx]);
+      const branchName = cleanStr(row[branchNameIdx]) || branchCode;
+      const dateStr = dateIdx !== undefined ? cleanStr(row[dateIdx]) : "";
+
+      const itemId = `ibs_item_${itemCode}`;
+      const branchId = `ibs_br_${branchCode || branchName}`;
+
+      if (!itemsMap.has(itemId)) {
+        itemsMap.set(itemId, {
+          id: itemId,
+          code: itemCode,
+          name: itemName,
+          displayName: `${itemName} (${itemCode})`
+        });
+      }
+      if (!branchesMap.has(branchId)) {
+        branchesMap.set(branchId, {
+          id: branchId,
+          code: branchCode,
+          rawName: branchName,
+          displayName: branchName
+        });
+      }
+      if (dateStr) datesSet.add(dateStr);
+
+      const salesQty = parseNum(row[salesQtyIdx]);
+      const freeUnit = freeUnitIdx !== undefined ? parseNum(row[freeUnitIdx]) : 0;
+      const totalSales = totalSalesIdx !== undefined ? parseNum(row[totalSalesIdx]) : (salesQty + freeUnit);
+      const salesValue = salesValIdx !== undefined ? parseNum(row[salesValIdx]) : 0;
+      const stock = parseNum(row[stockIdx]);
+      const stockValue = stockValIdx !== undefined ? parseNum(row[stockValIdx]) : 0;
+
+      records.push({
+        itemId,
+        branchId,
+        date: dateStr,
+        salesQty,
+        freeUnit,
+        totalSales,
+        salesValue,
+        stock,
+        stockValue
+      });
+    }
+
+    const items = Array.from(itemsMap.values());
+    const branches = Array.from(branchesMap.values());
+    makeUniqueDisplayNames(branches);
+    const dates = Array.from(datesSet).sort();
+
+    let validation = {
+      hasFileTotals: Boolean(fileTotalRow),
+      matches: false,
+      details: []
+    };
+
+    if (fileTotalRow) {
+      const sums = records.reduce(
+        (acc, rec) => {
+          acc.salesQty += rec.salesQty;
+          acc.freeUnit += rec.freeUnit;
+          acc.totalSales += rec.totalSales;
+          acc.salesValue += rec.salesValue;
+          acc.stock += rec.stock;
+          acc.stockValue += rec.stockValue;
+          return acc;
+        },
+        { salesQty: 0, freeUnit: 0, totalSales: 0, salesValue: 0, stock: 0, stockValue: 0 }
+      );
+
+      const checks = [
+        ["Stock", sums.stock, parseNum(fileTotalRow[stockIdx]), 0.01],
+        ["Stock Value", sums.stockValue, stockValIdx !== undefined ? parseNum(fileTotalRow[stockValIdx]) : sums.stockValue, 0.05],
+        ["Sales Qty", sums.salesQty, parseNum(fileTotalRow[salesQtyIdx]), 0.01],
+        ["Free Unit", sums.freeUnit, freeUnitIdx !== undefined ? parseNum(fileTotalRow[freeUnitIdx]) : sums.freeUnit, 0.01],
+        ["Sales Value", sums.salesValue, salesValIdx !== undefined ? parseNum(fileTotalRow[salesValIdx]) : sums.salesValue, 0.05],
+        ["Total Sales", sums.totalSales, totalSalesIdx !== undefined ? parseNum(fileTotalRow[totalSalesIdx]) : sums.totalSales, 0.01]
+      ];
+
+      for (const [label, appV, fileV, tol] of checks) {
+        if (Math.abs(appV - fileV) > tol) {
+          validation.details.push(`${label} diff: ${formatDec(appV - fileV)}`);
+        }
+      }
+      validation.matches = validation.details.length === 0;
+    }
+
+    const typeLabel = sheetName
+      ? `IBS daily sales & stock - sheet: ${sheetName}`
+      : `IBS daily sales & stock`;
+
+    return {
+      type: "ibs",
+      typeLabel,
+      sheetName: sheetName || null,
+      sheetWarning: sheetWarning || null,
+      fileName,
+      items,
+      branches,
+      dates,
+      records,
+      validation
+    };
+  }
+
+  function tryParseIbs(fileName, grid, sheetName, sheetWarning) {
+    try {
+      return parseIbsStrict(fileName, grid, sheetName, sheetWarning);
+    } catch {
+      return null;
+    }
+  }
+
+  function tryParsePurchasing(fileName, grid, sheetName) {
+    if (!grid || grid.length < 4) return null;
+
+    let headerRowIdx = -1;
+    let totalColIdx = -1;
+    let totalBonusColIdx = -1;
+    const searchLimit = Math.min(grid.length, 10);
+
+    for (let r = 0; r < searchLimit; r++) {
+      const candidate = (grid[r] || []).map(cleanStr);
+      const tIdx = candidate.findIndex((h, idx) => idx >= 3 && normHeaderKey(h) === "total");
+      if (tIdx !== -1) {
+        const tbIdx = candidate.findIndex((h, idx) => idx >= 3 && normHeaderKey(h) === "totalbonus");
+        let pairedRowsFound = 0;
+        for (let dr = r + 1; dr < Math.min(grid.length - 1, r + 25); dr++) {
+          const bVal = cleanStr(grid[dr][1]);
+          const cVal = normCode(grid[dr][2]);
+          if (bVal && cVal && !/total\s*units/i.test(bVal) && !/total\s*values?/i.test(bVal)) {
+            const nextB = cleanStr(grid[dr + 1]?.[1]);
+            const nextC = normCode(grid[dr + 1]?.[2]);
+            if (!nextB && !nextC) {
+              pairedRowsFound++;
+            }
+          }
+        }
+        if (pairedRowsFound > 0) {
+          headerRowIdx = r;
+          totalColIdx = tIdx;
+          totalBonusColIdx = tbIdx;
+          break;
+        }
+      }
+    }
+
+    if (headerRowIdx === -1) return null;
+
+    const headerRow = grid[headerRowIdx].map(cleanStr);
+    const excludedCols = new Set([0, 1, 2, totalColIdx]);
+    if (totalBonusColIdx !== -1) excludedCols.add(totalBonusColIdx);
+
+    const regions = [];
+    for (let colIdx = 3; colIdx < headerRow.length; colIdx++) {
+      if (excludedCols.has(colIdx)) continue;
+      const rawName = headerRow[colIdx];
+      if (!rawName) continue;
+      regions.push({
+        id: `pur_reg_${colIdx}`,
+        colIdx,
+        rawName,
+        displayName: rawName
+      });
+    }
+    makeUniqueDisplayNames(regions);
+
+    const products = [];
+    let totalUnitsRow = null;
+    let totalValuesRow = null;
+
+    let r = headerRowIdx + 1;
+    while (r < grid.length) {
+      const row = grid[r];
+      if (!row || row.every(c => cleanStr(c) === "")) {
+        r++;
+        continue;
+      }
+
+      const colB = cleanStr(row[1]);
+      const colC = normCode(row[2]);
+
+      if (/^total\s*units$/i.test(colB)) {
+        totalUnitsRow = row;
+        r++;
+        continue;
+      }
+      if (/^total\s*values?$/i.test(colB)) {
+        totalValuesRow = row;
+        r++;
+        continue;
+      }
+
+      if (colB || colC) {
+        const valRow = grid[r + 1] || [];
+        const unitsByRegionId = {};
+        const valueByRegionId = {};
+        for (const reg of regions) {
+          unitsByRegionId[reg.id] = parseNum(row[reg.colIdx]);
+          valueByRegionId[reg.id] = parseNum(valRow[reg.colIdx]);
+        }
+        const bonusUnits = totalBonusColIdx !== -1 ? parseNum(row[totalBonusColIdx]) : 0;
+        const prodCode = colC || `ROW_${r}`;
+        products.push({
+          id: `pur_prod_${prodCode}_${r}`,
+          code: colC,
+          name: colB || colC,
+          displayName: colC ? `${colB} (${colC})` : colB,
+          unitsByRegionId,
+          valueByRegionId,
+          bonusUnits,
+          fileTotalUnits: parseNum(row[totalColIdx]),
+          fileTotalValue: parseNum(valRow[totalColIdx])
+        });
+        r += 2;
+      } else {
+        r++;
+      }
+    }
+
+    if (!products.length) return null;
+
+    let validation = {
+      hasFileTotals: Boolean(totalUnitsRow || totalValuesRow),
+      matches: false,
+      details: []
+    };
+
+    if (totalUnitsRow || totalValuesRow) {
+      const appUnits = products.reduce(
+        (sum, p) => sum + regions.reduce((s, reg) => s + (p.unitsByRegionId[reg.id] || 0), 0),
+        0
+      );
+      const appValue = products.reduce(
+        (sum, p) => sum + regions.reduce((s, reg) => s + (p.valueByRegionId[reg.id] || 0), 0),
+        0
+      );
+      const appBonus = products.reduce((sum, p) => sum + p.bonusUnits, 0);
+
+      if (totalUnitsRow) {
+        const fileUnits = parseNum(totalUnitsRow[totalColIdx]);
+        if (Math.abs(appUnits - fileUnits) > 0.01) {
+          validation.details.push(`Units diff: ${formatExact(appUnits - fileUnits)}`);
+        }
+        if (totalBonusColIdx !== -1) {
+          const fileBonus = parseNum(totalUnitsRow[totalBonusColIdx]);
+          if (Math.abs(appBonus - fileBonus) > 0.01) {
+            validation.details.push(`Bonus diff: ${formatExact(appBonus - fileBonus)}`);
+          }
+        }
+      }
+      if (totalValuesRow) {
+        const fileVal = parseNum(totalValuesRow[totalColIdx]);
+        if (Math.abs(appValue - fileVal) > 0.05) {
+          validation.details.push(`Value diff: ${formatDec(appValue - fileVal)}`);
+        }
+      }
+      validation.matches = validation.details.length === 0;
+    }
+
+    const typeLabel = sheetName
+      ? `Purchasing Sales Data - sheet: ${sheetName}`
+      : `Purchasing Sales Data`;
+
+    return {
+      type: "purchasing",
+      typeLabel,
+      sheetName: sheetName || null,
+      sheetWarning: null,
+      fileName,
+      products,
+      regions,
+      hasBonusCol: totalBonusColIdx !== -1,
+      validation
+    };
+  }
+
+  function detectAndParseFile(file, buffer) {
+    const bytes = new Uint8Array(buffer);
+
+    if (isOle2OrZip(bytes)) {
+      const wb = XLSX.read(bytes, { type: "array", cellDates: false });
+      const sheetNames = wb.SheetNames || [];
+      if (!sheetNames.length) {
+        throw new Error(`File "${file.name}": Workbook contains no worksheets.`);
+      }
+
+      const exactIbsSheet = sheetNames.find(
+        name => name.trim().toLowerCase() === "salesandstockreport2_datahub_lo"
+      );
+      if (exactIbsSheet) {
+        const grid = sheetToCleanGrid(wb.Sheets[exactIbsSheet]);
+        return parseIbsStrict(file.name, grid, exactIbsSheet, null);
+      }
+
+      const prefixIbsSheet = sheetNames.find(
+        name => name.trim().toLowerCase().startsWith("salesandstockreport")
+      );
+      if (prefixIbsSheet) {
+        const grid = sheetToCleanGrid(wb.Sheets[prefixIbsSheet]);
+        const warnMsg = `Sheet "${prefixIbsSheet}" was used because "SalesAndStockReport2_DataHub_Lo" was not found.`;
+        return parseIbsStrict(file.name, grid, prefixIbsSheet, warnMsg);
+      }
+
+      const candidateSheets = [];
+      for (const sName of sheetNames) {
+        const grid = sheetToCleanGrid(wb.Sheets[sName]);
+        if (!grid || grid.length < 2) continue;
+        if (isPivotSummaryGrid(grid)) continue;
+        candidateSheets.push({ sName, grid });
+      }
+
+      if (!candidateSheets.length) {
+        throw new Error(
+          `File "${file.name}": No usable data sheets found (sheets were empty or pivot summaries). Sheets present: [${sheetNames.join(", ")}].`
+        );
+      }
+
+      for (const { sName, grid } of candidateSheets) {
+        const stock = tryParseStock(file.name, grid, "Excel Workbook", sName);
+        if (stock) return stock;
+
+        const ibs = tryParseIbs(file.name, grid, sName, null);
+        if (ibs) return ibs;
+
+        const purchasing = tryParsePurchasing(file.name, grid, sName);
+        if (purchasing) return purchasing;
+      }
+
+      const first = candidateSheets[0];
+      const r1Sample = (first.grid[0] || []).slice(0, 6).filter(Boolean).join(" | ") || "(empty)";
+      const r2Sample = (first.grid[1] || []).slice(0, 6).filter(Boolean).join(" | ") || "(empty)";
+      throw new Error(
+        `File "${file.name}", sheet "${first.sName}": Unrecognized layout. Expected Stock headers ("Mat. Code", "Mat. Desc.", "Total Qty.", "Total val."), Purchasing Sales headers ("Total", paired Units/Value rows), or IBS headers ("Item Code", "Branch Code", "Stock", "Sales Quantity"). Found Row 1: [${r1Sample}], Row 2: [${r2Sample}].`
+      );
+    } else {
+      const text = decodeTextBuffer(buffer);
+      const grid = parseDelimitedText(text);
+      if (!grid || grid.length < 2) {
+        throw new Error(`File "${file.name}" (Text Table): File is empty or has fewer than 2 non-blank rows.`);
+      }
+
+      const stock = tryParseStock(file.name, grid, "Text Table", null);
+      if (stock) return stock;
+
+      const ibs = tryParseIbs(file.name, grid, null, null);
+      if (ibs) return ibs;
+
+      const purchasing = tryParsePurchasing(file.name, grid, null);
+      if (purchasing) return purchasing;
+
+      const r1Sample = (grid[0] || []).slice(0, 6).filter(Boolean).join(" | ") || "(empty)";
+      const r2Sample = (grid[1] || []).slice(0, 6).filter(Boolean).join(" | ") || "(empty)";
+      throw new Error(
+        `File "${file.name}" (Text Table): Unrecognized layout. Expected Stock headers ("Mat. Code", "Mat. Desc.", "Total Qty.", "Total val."), Purchasing Sales headers ("Total", paired Units/Value rows), or IBS headers ("Item Code", "Branch Code", "Stock", "Sales Quantity"). Found Row 1: [${r1Sample}], Row 2: [${r2Sample}].`
+      );
+    }
+  }
+
+  const state = {
+    files: [],
+    errors: [],
+    activeTab: "combined",
+    filters: {
+      combProducts: new Set(),
+      combRegions: new Set(),
+      combBranches: new Set(),
+      combSearchProd: "",
+      combSearchReg: "",
+      combSearchBr: "",
+      combShowBonus: true,
+      combShowBreakdown: false,
+
+      stkProducts: new Set(),
+      stkBranches: new Set(),
+      stkSearchProd: "",
+      stkSearchBr: "",
+      stkHideZero: false,
+      stkShowBreakdown: false,
+
+      ibsItems: new Set(),
+      ibsBranches: new Set(),
+      ibsDates: new Set(),
+      ibsSearchItem: "",
+      ibsSearchBr: "",
+      ibsSearchDate: "",
+      ibsShowBreakdown: false,
+      ibsView: "both",
+      ibsUnitsBasis: "salesQty"
+    }
+  };
+
+  function getPurchasingFile() {
+    return state.files.find(f => f.type === "purchasing") || null;
+  }
+
+  function getStockFile() {
+    return state.files.find(f => f.type === "stock") || null;
+  }
+
+  function getIbsFile() {
+    return state.files.find(f => f.type === "ibs") || null;
+  }
+
+  function syncFiltersWithLoadedFiles() {
+    const pur = getPurchasingFile();
+    const stk = getStockFile();
+    const ibs = getIbsFile();
+
+    if (pur) {
+      state.filters.combProducts = new Set(pur.products.map(p => p.id));
+      state.filters.combRegions = new Set(pur.regions.map(r => r.id));
+    } else {
+      state.filters.combProducts.clear();
+      state.filters.combRegions.clear();
+    }
+
+    if (stk) {
+      state.filters.stkProducts = new Set(stk.products.map(p => p.id));
+      state.filters.stkBranches = new Set(stk.branches.map(b => b.id));
+      state.filters.combBranches = new Set(stk.branches.map(b => b.id));
+    } else {
+      state.filters.stkProducts.clear();
+      state.filters.stkBranches.clear();
+      state.filters.combBranches.clear();
+    }
+
+    if (ibs) {
+      state.filters.ibsItems = new Set(ibs.items.map(i => i.id));
+      state.filters.ibsBranches = new Set(ibs.branches.map(b => b.id));
+      state.filters.ibsDates = new Set(ibs.dates);
+    } else {
+      state.filters.ibsItems.clear();
+      state.filters.ibsBranches.clear();
+      state.filters.ibsDates.clear();
+    }
+
+    if (pur && stk) {
+      state.activeTab = "combined";
+    } else if (pur) {
+      state.activeTab = "combined";
+    } else if (stk) {
+      state.activeTab = "stock";
+    } else if (ibs) {
+      state.activeTab = "ibs";
+    }
+  }
+
+  function readFileBuffer(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error || new Error("read failed"));
+      try { fr.readAsArrayBuffer(file); } catch (e) { reject(e); }
+    });
+  }
+
+  async function readFileSafe(file) {
+    // Try FileReader first (most reliable on iOS Safari), then Blob.arrayBuffer, with one retry.
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try { return await readFileBuffer(file); } catch (e) { lastErr = e; }
+      try { if (file.arrayBuffer) return await file.arrayBuffer(); } catch (e) { lastErr = e; }
+      await new Promise(r => setTimeout(r, 400));
+    }
+    const msg = (lastErr && (lastErr.message || lastErr.name)) || "";
+    throw new Error(
+      `Could not read "${file.name}" (${msg || "I/O error"}). On iPhone: open the Files app, tap the file once so it downloads from iCloud/WhatsApp/Mail, save a copy to "On My iPhone", then upload it again.`
+    );
+  }
+
+  async function handleFiles(fileList) {
+    state.errors = [];
+    const incoming = Array.from(fileList || []);
+    if (!incoming.length) return;
+
+    // Start reading ALL files immediately (before anything else can invalidate them).
+    const reads = incoming.map(file => readFileSafe(file).then(
+      buffer => ({ file, buffer }),
+      error => ({ file, error })
+    ));
+    const results = await Promise.all(reads);
+
+    for (const { file, buffer, error } of results) {
+      if (state.files.length >= 4) {
+        state.errors.push(`Maximum 4 files allowed. Skipped "${file.name}".`);
+        break;
+      }
+      if (error) {
+        state.errors.push(error.message || `Failed to read "${file.name}".`);
+        continue;
+      }
+      try {
+        const parsed = detectAndParseFile(file, buffer);
+        const existingIdx = state.files.findIndex(f => f.type === parsed.type);
+        if (existingIdx !== -1) {
+          state.files[existingIdx] = parsed;
+        } else {
+          state.files.push(parsed);
+        }
+      } catch (err) {
+        state.errors.push(err.message || `Failed to read "${file.name}".`);
+      }
+    }
+
+    syncFiltersWithLoadedFiles();
+    renderAll();
+  }
+
+  function removeFile(index) {
+    state.files.splice(index, 1);
+    state.errors = [];
+    syncFiltersWithLoadedFiles();
+    renderAll();
+  }
+
+  function renderMultiSelectFilter({
+    container,
+    title,
+    items,
+    selectedSet,
+    searchQuery,
+    onSearchChange,
+    onSelectionChange,
+    unitLabel
+  }) {
+    const box = document.createElement("div");
+    box.className = "filter-box";
+
+    const header = document.createElement("div");
+    header.className = "filter-header";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "filter-title";
+    titleEl.textContent = title;
+
+    const countEl = document.createElement("div");
+    countEl.className = "filter-count";
+    const updateCount = () => {
+      countEl.textContent = `${selectedSet.size} of ${items.length} ${unitLabel} selected`;
+    };
+    updateCount();
+
+    header.append(titleEl, countEl);
+
+    const controls = document.createElement("div");
+    controls.className = "filter-controls";
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "filter-search";
+    searchInput.placeholder = `Search ${unitLabel}...`;
+    searchInput.value = searchQuery;
+
+    const selectAllBtn = document.createElement("button");
+    selectAllBtn.type = "button";
+    selectAllBtn.className = "btn btn-xs";
+    selectAllBtn.textContent = "Select all";
+
+    const clearAllBtn = document.createElement("button");
+    clearAllBtn.type = "button";
+    clearAllBtn.className = "btn btn-xs";
+    clearAllBtn.textContent = "Clear all";
+
+    controls.append(searchInput, selectAllBtn, clearAllBtn);
+
+    const listEl = document.createElement("div");
+    listEl.className = "filter-list";
+
+    function populateList() {
+      listEl.innerHTML = "";
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = q
+        ? items.filter(it => it.displayName.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)))
+        : items;
+
+      const frag = document.createDocumentFragment();
+      for (const item of filtered) {
+        const label = document.createElement("label");
+        label.className = "filter-item";
+        if (item.code) label.title = `Code: ${item.code}`;
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selectedSet.has(item.id);
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedSet.add(item.id);
+          else selectedSet.delete(item.id);
+          updateCount();
+          onSelectionChange();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = item.displayName;
+        label.append(cb, span);
+        frag.appendChild(label);
+      }
+      listEl.appendChild(frag);
+    }
+
+    searchInput.addEventListener("input", () => {
+      onSearchChange(searchInput.value);
+      populateList();
+    });
+
+    selectAllBtn.addEventListener("click", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (q) {
+        for (const it of items) {
+          if (it.displayName.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q))) {
+            selectedSet.add(it.id);
+          }
+        }
+      } else {
+        for (const it of items) selectedSet.add(it.id);
+      }
+      updateCount();
+      populateList();
+      onSelectionChange();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (q) {
+        for (const it of items) {
+          if (it.displayName.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q))) {
+            selectedSet.delete(it.id);
+          }
+        }
+      } else {
+        selectedSet.clear();
+      }
+      updateCount();
+      populateList();
+      onSelectionChange();
+    });
+
+    populateList();
+    box.append(header, controls, listEl);
+    container.appendChild(box);
+  }
+
+  function exportTableToExcel(sheetName, fileName, headers, rows, grandTotalRow, merges) {
+    const aoa = Array.isArray(headers[0]) ? [...headers, ...rows] : [headers, ...rows];
+    if (grandTotalRow) aoa.push(grandTotalRow);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    if (merges && merges.length > 0) {
+      ws["!merges"] = merges;
+    }
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+    XLSX.writeFile(wb, fileName);
+  }
+
+  function createEndTotalValueBox(labelText, subText, valueNumber) {
+    const box = document.createElement("div");
+    box.className = "table-end-total-box";
+
+    const left = document.createElement("div");
+    left.innerHTML = `<span class="table-end-total-label">${escapeHtml(labelText)}</span>` +
+      (subText ? ` <span class="table-end-total-sub">(${escapeHtml(subText)})</span>` : "");
+
+    const valEl = document.createElement("div");
+    valEl.className = `table-end-total-val ${valueNumber < 0 ? "neg" : ""}`;
+    valEl.textContent = formatDec(valueNumber);
+
+    box.append(left, valEl);
+    return box;
+  }
+
+  function renderValidationBadge(validation, labelPrefix) {
+    const span = document.createElement("span");
+    if (!validation.hasFileTotals) {
+      span.className = "badge badge-warn";
+      span.textContent = `${labelPrefix}: no totals row in file`;
+      return span;
+    }
+    if (validation.matches) {
+      span.className = "badge badge-green";
+      span.textContent = `${labelPrefix}: matches file totals`;
+    } else {
+      span.className = "badge badge-red";
+      span.textContent = `${labelPrefix}: mismatch (${validation.details.join(", ")})`;
+    }
+    return span;
+  }
+
+  function renderStockView(container) {
+    const stk = getStockFile();
+    if (!stk) {
+      container.innerHTML = `<div class="empty-state">Upload a Stock file to view Stock by Product &amp; Branch.</div>`;
+      return;
+    }
+
+    const f = state.filters;
+
+    const strip = document.createElement("div");
+    strip.className = "status-strip";
+
+    const loadedBadge = document.createElement("span");
+    loadedBadge.className = "badge badge-blue";
+    loadedBadge.textContent = `${stk.products.length} products × ${stk.listedBranchCount} branches + Other/unlisted loaded`;
+    strip.appendChild(loadedBadge);
+    strip.appendChild(renderValidationBadge(stk.validation, "Stock validation"));
+    container.appendChild(strip);
+
+    const filtersGrid = document.createElement("div");
+    filtersGrid.className = "filters-grid";
+    container.appendChild(filtersGrid);
+
+    const resultsArea = document.createElement("div");
+
+    function updateStockResults() {
+      resultsArea.innerHTML = "";
+
+      const selectedProducts = stk.products.filter(p => f.stkProducts.has(p.id));
+      const selectedBranches = stk.branches.filter(b => f.stkBranches.has(b.id));
+
+      let grandQty = 0;
+      let grandVal = 0;
+      const colTotals = {};
+      for (const b of selectedBranches) colTotals[b.id] = 0;
+
+      const computedRows = selectedProducts.map(p => {
+        let stockQty = 0;
+        for (const b of selectedBranches) {
+          const q = p.qtyByBranchId[b.id] || 0;
+          stockQty += q;
+          colTotals[b.id] += q;
+        }
+        const stockVal = p.totalQty !== 0 ? stockQty * (p.totalVal / p.totalQty) : 0;
+
+        grandQty += stockQty;
+        grandVal += stockVal;
+
+        return {
+          product: p,
+          stockQty,
+          stockVal
+        };
+      });
+
+      const visibleRows = f.stkHideZero
+        ? computedRows.filter(r => Math.abs(r.stockQty) > 1e-9 || Math.abs(r.stockVal) > 1e-9)
+        : computedRows;
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "toolbar";
+
+      const left = document.createElement("div");
+      left.className = "toolbar-left";
+
+      const zeroLabel = document.createElement("label");
+      zeroLabel.className = "chk-label";
+      const zeroCb = document.createElement("input");
+      zeroCb.type = "checkbox";
+      zeroCb.checked = f.stkHideZero;
+      zeroCb.addEventListener("change", () => {
+        f.stkHideZero = zeroCb.checked;
+        updateStockResults();
+      });
+      zeroLabel.append(zeroCb, document.createTextNode("Hide zero-stock products"));
+
+      const bdLabel = document.createElement("label");
+      bdLabel.className = "chk-label";
+      const bdCb = document.createElement("input");
+      bdCb.type = "checkbox";
+      bdCb.checked = f.stkShowBreakdown;
+      bdCb.addEventListener("change", () => {
+        f.stkShowBreakdown = bdCb.checked;
+        updateStockResults();
+      });
+      bdLabel.append(bdCb, document.createTextNode("Show breakdown by branch"));
+
+      const shownInfo = document.createElement("span");
+      shownInfo.style.fontSize = "0.82rem";
+      shownInfo.style.color = "var(--muted)";
+      shownInfo.textContent = `Showing ${visibleRows.length} of ${computedRows.length} selected products`;
+
+      left.append(zeroLabel, bdLabel, shownInfo);
+
+      const right = document.createElement("div");
+      right.className = "toolbar-right";
+
+      const exportBtn = document.createElement("button");
+      exportBtn.type = "button";
+      exportBtn.className = "btn btn-primary";
+      exportBtn.textContent = "Export to Excel";
+      exportBtn.addEventListener("click", () => {
+        const headers = ["Mat. Code", "Product Name", "Stock Qty", "Stock Value (pro-rated)"];
+        const dataRows = visibleRows.map(r => [
+          r.product.code,
+          r.product.name,
+          r.stockQty,
+          Number(r.stockVal.toFixed(2))
+        ]);
+        const gtRow = ["", "GRAND TOTAL", grandQty, Number(grandVal.toFixed(2))];
+        exportTableToExcel("Stock Summary", "stock_analysis.xlsx", headers, dataRows, gtRow);
+      });
+      right.appendChild(exportBtn);
+
+      toolbar.append(left, right);
+      resultsArea.appendChild(toolbar);
+
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Mat. Code</th>
+            <th>Product Name</th>
+            <th class="num">Stock Qty</th>
+            <th class="num">Stock Value (pro-rated)</th>
+          </tr>
+        </thead>
+      `;
+      const tbody = document.createElement("tbody");
+
+      for (const r of visibleRows) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(r.product.code)}</td>
+          <td class="text-cell" title="${escapeHtml(r.product.name)}">${escapeHtml(r.product.name)}</td>
+          <td class="num ${r.stockQty < 0 ? "neg" : ""}">${formatInt(r.stockQty)}</td>
+          <td class="num ${r.stockVal < 0 ? "neg" : ""}">${formatDec(r.stockVal)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const gtTr = document.createElement("tr");
+      gtTr.className = "grand-total";
+      gtTr.innerHTML = `
+        <td></td>
+        <td>GRAND TOTAL (${selectedProducts.length} selected products)</td>
+        <td class="num ${grandQty < 0 ? "neg" : ""}">${formatInt(grandQty)}</td>
+        <td class="num ${grandVal < 0 ? "neg" : ""}">${formatDec(grandVal)}</td>
+      `;
+      tbody.appendChild(gtTr);
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      resultsArea.appendChild(wrap);
+
+      resultsArea.appendChild(
+        createEndTotalValueBox(
+          "Total Stock Value (selected branches)",
+          `${selectedBranches.length} branches · ${selectedProducts.length} products`,
+          grandVal
+        )
+      );
+
+      if (f.stkShowBreakdown) {
+        const heading = document.createElement("div");
+        heading.className = "section-heading";
+        heading.innerHTML = `<span>Breakdown by Selected Branch (${selectedBranches.length} branches)</span>`;
+
+        const expBdBtn = document.createElement("button");
+        expBdBtn.type = "button";
+        expBdBtn.className = "btn btn-xs";
+        expBdBtn.textContent = "Export Breakdown to Excel";
+        expBdBtn.addEventListener("click", () => {
+          const headers = ["Mat. Code", "Product Name", ...selectedBranches.map(b => b.displayName), "Row Total"];
+          const rows = visibleRows.map(r => [
+            r.product.code,
+            r.product.name,
+            ...selectedBranches.map(b => r.product.qtyByBranchId[b.id] || 0),
+            r.stockQty
+          ]);
+          const gt = ["", "GRAND TOTAL", ...selectedBranches.map(b => colTotals[b.id] || 0), grandQty];
+          exportTableToExcel("Stock Breakdown", "stock_branch_breakdown.xlsx", headers, rows, gt);
+        });
+        heading.appendChild(expBdBtn);
+        resultsArea.appendChild(heading);
+
+        const bdWrap = document.createElement("div");
+        bdWrap.className = "table-wrap";
+        const bdTable = document.createElement("table");
+
+        const theadRow = document.createElement("tr");
+        theadRow.innerHTML = `<th>Mat. Code</th><th>Product Name</th>`;
+        for (const b of selectedBranches) {
+          const th = document.createElement("th");
+          th.className = "num";
+          th.textContent = b.displayName;
+          theadRow.appendChild(th);
+        }
+        const thTotal = document.createElement("th");
+        thTotal.className = "num";
+        thTotal.textContent = "Row Total";
+        theadRow.appendChild(thTotal);
+
+        const bdThead = document.createElement("thead");
+        bdThead.appendChild(theadRow);
+        bdTable.appendChild(bdThead);
+
+        const bdTbody = document.createElement("tbody");
+        for (const r of visibleRows) {
+          const tr = document.createElement("tr");
+          let cellsHtml = `<td>${escapeHtml(r.product.code)}</td><td class="text-cell">${escapeHtml(r.product.name)}</td>`;
+          for (const b of selectedBranches) {
+            const v = r.product.qtyByBranchId[b.id] || 0;
+            cellsHtml += `<td class="num ${v < 0 ? "neg" : ""}">${formatInt(v)}</td>`;
+          }
+          cellsHtml += `<td class="num ${r.stockQty < 0 ? "neg" : ""}"><strong>${formatInt(r.stockQty)}</strong></td>`;
+          tr.innerHTML = cellsHtml;
+          bdTbody.appendChild(tr);
+        }
+
+        const bdGt = document.createElement("tr");
+        bdGt.className = "grand-total";
+        let gtHtml = `<td></td><td>GRAND TOTAL</td>`;
+        for (const b of selectedBranches) {
+          const v = colTotals[b.id] || 0;
+          gtHtml += `<td class="num ${v < 0 ? "neg" : ""}">${formatInt(v)}</td>`;
+        }
+        gtHtml += `<td class="num ${grandQty < 0 ? "neg" : ""}">${formatInt(grandQty)}</td>`;
+        bdGt.innerHTML = gtHtml;
+        bdTbody.appendChild(bdGt);
+
+        bdTable.appendChild(bdTbody);
+        bdWrap.appendChild(bdTable);
+        resultsArea.appendChild(bdWrap);
+
+        resultsArea.appendChild(
+          createEndTotalValueBox(
+            "Total Stock Value (selected branches)",
+            `${selectedBranches.length} branches · pro-rated value`,
+            grandVal
+          )
+        );
+      }
+    }
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Products",
+      items: stk.products,
+      selectedSet: f.stkProducts,
+      searchQuery: f.stkSearchProd,
+      onSearchChange: val => { f.stkSearchProd = val; },
+      onSelectionChange: updateStockResults,
+      unitLabel: "products"
+    });
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Branches (includes Other / unlisted)",
+      items: stk.branches,
+      selectedSet: f.stkBranches,
+      searchQuery: f.stkSearchBr,
+      onSearchChange: val => { f.stkSearchBr = val; },
+      onSelectionChange: updateStockResults,
+      unitLabel: "branches"
+    });
+
+    container.appendChild(resultsArea);
+    updateStockResults();
+  }
+
+  function renderCombinedView(container) {
+    const pur = getPurchasingFile();
+    const stk = getStockFile();
+
+    if (!pur) {
+      container.innerHTML = `<div class="empty-state">Upload a Purchasing Sales Data file (and optionally a Stock file) to view Sales &amp; Stock combined.</div>`;
+      return;
+    }
+
+    const f = state.filters;
+
+    const stockByCode = new Map();
+    if (stk) {
+      for (const sp of stk.products) {
+        if (sp.code) stockByCode.set(sp.code, sp);
+      }
+    }
+
+    const matchedPurCodes = new Set();
+    const unmatchedPur = [];
+    for (const pp of pur.products) {
+      if (stk && pp.code && stockByCode.has(pp.code)) {
+        matchedPurCodes.add(pp.code);
+      } else if (stk) {
+        unmatchedPur.push(pp);
+      }
+    }
+
+    const unmatchedStk = stk
+      ? stk.products.filter(sp => !matchedPurCodes.has(sp.code))
+      : [];
+
+    const strip = document.createElement("div");
+    strip.className = "status-strip";
+
+    const purBadge = document.createElement("span");
+    purBadge.className = "badge badge-blue";
+    purBadge.textContent = `${pur.products.length} sales products × ${pur.regions.length} regions loaded`;
+    strip.appendChild(purBadge);
+    strip.appendChild(renderValidationBadge(pur.validation, "Purchasing validation"));
+
+    if (stk) {
+      const matchBadge = document.createElement("span");
+      matchBadge.className = "badge badge-purple";
+      matchBadge.textContent = `${matchedPurCodes.size} matched products (Sales ↔ Stock)`;
+      strip.appendChild(matchBadge);
+      strip.appendChild(renderValidationBadge(stk.validation, "Stock validation"));
+    }
+    container.appendChild(strip);
+
+    if (stk) {
+      const note = document.createElement("div");
+      note.className = "info-note";
+      note.textContent = "Sales regions and stock branches are different lists, so each filter only affects its own columns.";
+      container.appendChild(note);
+
+      if (unmatchedPur.length > 0 || unmatchedStk.length > 0) {
+        const notice = document.createElement("div");
+        notice.className = "notice";
+        let html = `<strong>Product Code Match Notice:</strong> ${matchedPurCodes.size} products matched between Purchasing and Stock.`;
+        if (unmatchedPur.length > 0) {
+          html += ` <strong>${unmatchedPur.length}</strong> Purchasing product(s) had no Stock match (shown with "-").`;
+        }
+        if (unmatchedStk.length > 0) {
+          html += ` <strong>${unmatchedStk.length}</strong> Stock product(s) do not appear in Purchasing.`;
+        }
+        html += `<details class="unmatched-details"><summary>View unmatched product lists</summary>`;
+        if (unmatchedPur.length > 0) {
+          html += `<div style="margin-top:6px;"><em>In Purchasing only (${unmatchedPur.length}):</em><div class="pill-list">` +
+            unmatchedPur.map(p => `<span class="pill">${escapeHtml(p.displayName)}</span>`).join("") +
+            `</div></div>`;
+        }
+        if (unmatchedStk.length > 0) {
+          html += `<div style="margin-top:6px;"><em>In Stock only (${unmatchedStk.length}):</em><div class="pill-list">` +
+            unmatchedStk.map(p => `<span class="pill">${escapeHtml(p.displayName)}</span>`).join("") +
+            `</div></div>`;
+        }
+        html += `</details>`;
+        notice.innerHTML = html;
+        container.appendChild(notice);
+      }
+    }
+
+    const filtersGrid = document.createElement("div");
+    filtersGrid.className = "filters-grid";
+    container.appendChild(filtersGrid);
+
+    const resultsArea = document.createElement("div");
+
+    function updateCombinedResults() {
+      resultsArea.innerHTML = "";
+
+      const selectedProducts = pur.products.filter(p => f.combProducts.has(p.id));
+      const selectedRegions = pur.regions.filter(r => f.combRegions.has(r.id));
+      const selectedBranches = stk ? stk.branches.filter(b => f.combBranches.has(b.id)) : [];
+
+      let grandUnits = 0;
+      let grandValue = 0;
+      let grandBonus = 0;
+      let grandStockQty = 0;
+      let grandStockVal = 0;
+
+      const regUnitTotals = {};
+      const regValTotals = {};
+      for (const reg of selectedRegions) {
+        regUnitTotals[reg.id] = 0;
+        regValTotals[reg.id] = 0;
+      }
+
+      const brStockTotals = {};
+      const brStockValTotals = {};
+      for (const br of selectedBranches) {
+        brStockTotals[br.id] = 0;
+        brStockValTotals[br.id] = 0;
+      }
+
+      const rows = selectedProducts.map(p => {
+        let units = 0;
+        let value = 0;
+        for (const reg of selectedRegions) {
+          const u = p.unitsByRegionId[reg.id] || 0;
+          const v = p.valueByRegionId[reg.id] || 0;
+          units += u;
+          value += v;
+          regUnitTotals[reg.id] += u;
+          regValTotals[reg.id] += v;
+        }
+        const bonus = p.bonusUnits || 0;
+
+        grandUnits += units;
+        grandValue += value;
+        grandBonus += bonus;
+
+        let stockMatch = null;
+        let stockQty = null;
+        let stockVal = null;
+
+        if (stk && p.code && stockByCode.has(p.code)) {
+          stockMatch = stockByCode.get(p.code);
+          stockQty = 0;
+          const unitPrice = stockMatch.totalQty !== 0 ? (stockMatch.totalVal / stockMatch.totalQty) : 0;
+          for (const br of selectedBranches) {
+            const q = stockMatch.qtyByBranchId[br.id] || 0;
+            stockQty += q;
+            brStockTotals[br.id] += q;
+            brStockValTotals[br.id] += q * unitPrice;
+          }
+          stockVal = stockQty * unitPrice;
+
+          grandStockQty += stockQty;
+          grandStockVal += stockVal;
+        }
+
+        return {
+          product: p,
+          units,
+          value,
+          bonus,
+          hasStock: stockMatch !== null,
+          stockMatch,
+          stockQty,
+          stockVal
+        };
+      });
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "toolbar";
+
+      const left = document.createElement("div");
+      left.className = "toolbar-left";
+
+      if (pur.hasBonusCol) {
+        const bonusLabel = document.createElement("label");
+        bonusLabel.className = "chk-label";
+        const bonusCb = document.createElement("input");
+        bonusCb.type = "checkbox";
+        bonusCb.checked = f.combShowBonus;
+        bonusCb.addEventListener("change", () => {
+          f.combShowBonus = bonusCb.checked;
+          updateCombinedResults();
+        });
+        bonusLabel.append(bonusCb, document.createTextNode("Show Bonus Units column"));
+        left.appendChild(bonusLabel);
+      }
+
+      const bdLabel = document.createElement("label");
+      bdLabel.className = "chk-label";
+      const bdCb = document.createElement("input");
+      bdCb.type = "checkbox";
+      bdCb.checked = f.combShowBreakdown;
+      bdCb.addEventListener("change", () => {
+        f.combShowBreakdown = bdCb.checked;
+        updateCombinedResults();
+      });
+      bdLabel.append(bdCb, document.createTextNode("Show breakdown by region / branch"));
+      left.appendChild(bdLabel);
+
+      const right = document.createElement("div");
+      right.className = "toolbar-right";
+
+      const exportBtn = document.createElement("button");
+      exportBtn.type = "button";
+      exportBtn.className = "btn btn-primary";
+      exportBtn.textContent = "Export to Excel";
+      exportBtn.addEventListener("click", () => {
+        const headers = ["Product Code", "Product Name", "Sales Units", "Sales Value"];
+        if (pur.hasBonusCol && f.combShowBonus) headers.push("Bonus Units");
+        if (stk) headers.push("Stock Qty", "Stock Value (pro-rated)");
+
+        const dataRows = rows.map(r => {
+          const line = [r.product.code, r.product.name, r.units, Number(r.value.toFixed(2))];
+          if (pur.hasBonusCol && f.combShowBonus) line.push(r.bonus);
+          if (stk) {
+            line.push(
+              r.hasStock ? r.stockQty : "-",
+              r.hasStock ? Number(r.stockVal.toFixed(2)) : "-"
+            );
+          }
+          return line;
+        });
+
+        const gt = ["", "GRAND TOTAL", grandUnits, Number(grandValue.toFixed(2))];
+        if (pur.hasBonusCol && f.combShowBonus) gt.push(grandBonus);
+        if (stk) gt.push(grandStockQty, Number(grandStockVal.toFixed(2)));
+
+        exportTableToExcel(stk ? "Sales & Stock" : "Purchasing Sales", "sales_stock_summary.xlsx", headers, dataRows, gt);
+      });
+      right.appendChild(exportBtn);
+
+      toolbar.append(left, right);
+      resultsArea.appendChild(toolbar);
+
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+
+      let headHtml = `
+        <tr>
+          <th>Product Code</th>
+          <th>Product Name</th>
+          <th class="num">Total Units</th>
+          <th class="num">Total Value</th>
+      `;
+      if (pur.hasBonusCol && f.combShowBonus) {
+        headHtml += `<th class="num">Bonus Units</th>`;
+      }
+      if (stk) {
+        headHtml += `
+          <th class="num">Stock Qty</th>
+          <th class="num">Stock Value (pro-rated)</th>
+        `;
+      }
+      headHtml += `</tr>`;
+
+      table.innerHTML = `<thead>${headHtml}</thead>`;
+      const tbody = document.createElement("tbody");
+
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        let rowHtml = `
+          <td>${escapeHtml(r.product.code)}</td>
+          <td class="text-cell" title="${escapeHtml(r.product.name)}">${escapeHtml(r.product.name)}</td>
+          <td class="num ${r.units < 0 ? "neg" : ""}">${formatInt(r.units)}</td>
+          <td class="num ${r.value < 0 ? "neg" : ""}">${formatDec(r.value)}</td>
+        `;
+        if (pur.hasBonusCol && f.combShowBonus) {
+          rowHtml += `<td class="num ${r.bonus < 0 ? "neg" : ""}">${formatInt(r.bonus)}</td>`;
+        }
+        if (stk) {
+          if (r.hasStock) {
+            rowHtml += `
+              <td class="num ${r.stockQty < 0 ? "neg" : ""}">${formatInt(r.stockQty)}</td>
+              <td class="num ${r.stockVal < 0 ? "neg" : ""}">${formatDec(r.stockVal)}</td>
+            `;
+          } else {
+            rowHtml += `<td class="num">-</td><td class="num">-</td>`;
+          }
+        }
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      }
+
+      const gtTr = document.createElement("tr");
+      gtTr.className = "grand-total";
+      let gtHtml = `
+        <td></td>
+        <td>GRAND TOTAL (${selectedProducts.length} selected products)</td>
+        <td class="num ${grandUnits < 0 ? "neg" : ""}">${formatInt(grandUnits)}</td>
+        <td class="num ${grandValue < 0 ? "neg" : ""}">${formatDec(grandValue)}</td>
+      `;
+      if (pur.hasBonusCol && f.combShowBonus) {
+        gtHtml += `<td class="num ${grandBonus < 0 ? "neg" : ""}">${formatInt(grandBonus)}</td>`;
+      }
+      if (stk) {
+        gtHtml += `
+          <td class="num ${grandStockQty < 0 ? "neg" : ""}">${formatInt(grandStockQty)}</td>
+          <td class="num ${grandStockVal < 0 ? "neg" : ""}">${formatDec(grandStockVal)}</td>
+        `;
+      }
+      gtTr.innerHTML = gtHtml;
+      tbody.appendChild(gtTr);
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      resultsArea.appendChild(wrap);
+
+      resultsArea.appendChild(
+        createEndTotalValueBox(
+          "Total Sales Value (selected regions)",
+          `${selectedRegions.length} regions · ${selectedProducts.length} products`,
+          grandValue
+        )
+      );
+
+      if (f.combShowBreakdown) {
+        const regHeading = document.createElement("div");
+        regHeading.className = "section-heading";
+        regHeading.innerHTML = `<span>Sales Breakdown by Selected Region &mdash; Units &amp; Value (${selectedRegions.length} regions)</span>`;
+
+        const expRegBtn = document.createElement("button");
+        expRegBtn.type = "button";
+        expRegBtn.className = "btn btn-primary btn-xs";
+        expRegBtn.textContent = "Export Region Breakdown";
+        expRegBtn.addEventListener("click", () => {
+          const row1 = ["Product Code", "Product Name", "Total (selected regions)", ""];
+          const row2 = ["", "", "Units", "Value"];
+          const merges = [
+            { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+            { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+            { s: { r: 0, c: 2 }, e: { r: 0, c: 3 } }
+          ];
+
+          selectedRegions.forEach((reg, idx) => {
+            const startCol = 4 + idx * 2;
+            row1.push(reg.displayName, "");
+            row2.push("Units", "Value");
+            merges.push({ s: { r: 0, c: startCol }, e: { r: 0, c: startCol + 1 } });
+          });
+
+          const bRows = rows.map(r => {
+            const line = [
+              r.product.code,
+              r.product.name,
+              r.units,
+              Number(r.value.toFixed(2))
+            ];
+            for (const reg of selectedRegions) {
+              line.push(
+                r.product.unitsByRegionId[reg.id] || 0,
+                Number((r.product.valueByRegionId[reg.id] || 0).toFixed(2))
+              );
+            }
+            return line;
+          });
+
+          const gt = [
+            "",
+            "GRAND TOTAL",
+            grandUnits,
+            Number(grandValue.toFixed(2))
+          ];
+          for (const reg of selectedRegions) {
+            gt.push(
+              regUnitTotals[reg.id] || 0,
+              Number((regValTotals[reg.id] || 0).toFixed(2))
+            );
+          }
+
+          exportTableToExcel(
+            "Region Breakdown",
+            "sales_region_breakdown.xlsx",
+            [row1, row2],
+            bRows,
+            gt,
+            merges
+          );
+        });
+        regHeading.appendChild(expRegBtn);
+        resultsArea.appendChild(regHeading);
+
+        const regWrap = document.createElement("div");
+        regWrap.className = "table-wrap";
+        regWrap.dir = "ltr";
+
+        const regTable = document.createElement("table");
+        regTable.className = "grouped-breakdown-table";
+
+        const rThead = document.createElement("thead");
+        const rTr1 = document.createElement("tr");
+        const rTr2 = document.createElement("tr");
+
+        const thRCode = document.createElement("th");
+        thRCode.rowSpan = 2;
+        thRCode.textContent = "Product Code";
+
+        const thRName = document.createElement("th");
+        thRName.rowSpan = 2;
+        thRName.textContent = "Product Name";
+
+        rTr1.append(thRCode, thRName);
+
+        const thRTotGrp = document.createElement("th");
+        thRTotGrp.colSpan = 2;
+        thRTotGrp.className = "group-header grp-total grp-total-start";
+        thRTotGrp.textContent = "Total (selected regions)";
+        rTr1.appendChild(thRTotGrp);
+
+        ["Units", "Value"].forEach((subLabel, sIdx) => {
+          const thSub = document.createElement("th");
+          thSub.className = `num sub-header grp-total ${sIdx === 0 ? "grp-total-start" : ""}`;
+          thSub.textContent = subLabel;
+          rTr2.appendChild(thSub);
+        });
+
+        selectedRegions.forEach((reg, idx) => {
+          const altClass = idx % 2 === 1 ? "grp-alt" : "";
+          const thReg = document.createElement("th");
+          thReg.colSpan = 2;
+          thReg.className = `group-header ${altClass} grp-start`;
+          thReg.textContent = reg.displayName;
+          rTr1.appendChild(thReg);
+
+          ["Units", "Value"].forEach((subLabel, sIdx) => {
+            const thSub = document.createElement("th");
+            thSub.className = `num sub-header ${altClass} ${sIdx === 0 ? "grp-start" : ""}`;
+            thSub.textContent = subLabel;
+            rTr2.appendChild(thSub);
+          });
+        });
+
+        rThead.append(rTr1, rTr2);
+        regTable.appendChild(rThead);
+
+        const regTbody = document.createElement("tbody");
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+
+          const tdCode = document.createElement("td");
+          tdCode.textContent = r.product.code;
+
+          const tdName = document.createElement("td");
+          tdName.className = "text-cell";
+          tdName.title = r.product.name;
+          tdName.textContent = r.product.name;
+
+          const tdTotU = document.createElement("td");
+          tdTotU.className = `num grp-total grp-total-start ${r.units < 0 ? "neg" : ""}`;
+          tdTotU.textContent = formatInt(r.units);
+
+          const tdTotV = document.createElement("td");
+          tdTotV.className = `num grp-total ${r.value < 0 ? "neg" : ""}`;
+          tdTotV.textContent = formatDec(r.value);
+
+          tr.append(tdCode, tdName, tdTotU, tdTotV);
+
+          selectedRegions.forEach((reg, idx) => {
+            const altClass = idx % 2 === 1 ? "grp-alt" : "";
+            const u = r.product.unitsByRegionId[reg.id] || 0;
+            const v = r.product.valueByRegionId[reg.id] || 0;
+
+            const tdU = document.createElement("td");
+            tdU.className = `num ${altClass} grp-start ${u < 0 ? "neg" : ""}`;
+            tdU.textContent = formatInt(u);
+
+            const tdV = document.createElement("td");
+            tdV.className = `num ${altClass} ${v < 0 ? "neg" : ""}`;
+            tdV.textContent = formatDec(v);
+
+            tr.append(tdU, tdV);
+          });
+
+          regTbody.appendChild(tr);
+        }
+
+        const rGt = document.createElement("tr");
+        rGt.className = "grand-total";
+
+        const tdGtCode = document.createElement("td");
+
+        const tdGtLabel = document.createElement("td");
+        tdGtLabel.textContent = `GRAND TOTAL (${selectedProducts.length} products)`;
+
+        const tdGtTotU = document.createElement("td");
+        tdGtTotU.className = `num grp-total-start ${grandUnits < 0 ? "neg" : ""}`;
+        tdGtTotU.textContent = formatInt(grandUnits);
+
+        const tdGtTotV = document.createElement("td");
+        tdGtTotV.className = `num ${grandValue < 0 ? "neg" : ""}`;
+        tdGtTotV.textContent = formatDec(grandValue);
+
+        rGt.append(tdGtCode, tdGtLabel, tdGtTotU, tdGtTotV);
+
+        for (const reg of selectedRegions) {
+          const u = regUnitTotals[reg.id] || 0;
+          const v = regValTotals[reg.id] || 0;
+
+          const tdU = document.createElement("td");
+          tdU.className = `num grp-start ${u < 0 ? "neg" : ""}`;
+          tdU.textContent = formatInt(u);
+
+          const tdV = document.createElement("td");
+          tdV.className = `num ${v < 0 ? "neg" : ""}`;
+          tdV.textContent = formatDec(v);
+
+          rGt.append(tdU, tdV);
+        }
+
+        regTbody.appendChild(rGt);
+        regTable.appendChild(regTbody);
+        regWrap.appendChild(regTable);
+        resultsArea.appendChild(regWrap);
+
+        resultsArea.appendChild(
+          createEndTotalValueBox(
+            "Total Sales Value across selected regions",
+            `${selectedRegions.length} regions · ${selectedProducts.length} products`,
+            grandValue
+          )
+        );
+
+        if (stk) {
+          const brHeading = document.createElement("div");
+          brHeading.className = "section-heading";
+          brHeading.innerHTML = `<span>Stock Breakdown by Selected Branch (${selectedBranches.length} branches)</span>`;
+
+          const expBrBtn = document.createElement("button");
+          expBrBtn.type = "button";
+          expBrBtn.className = "btn btn-xs";
+          expBrBtn.textContent = "Export Branch Breakdown";
+          expBrBtn.addEventListener("click", () => {
+            const headers = ["Product Code", "Product Name", ...selectedBranches.map(b => b.displayName), "Row Stock Qty"];
+            const bRows = rows.map(r => [
+              r.product.code,
+              r.product.name,
+              ...selectedBranches.map(b => r.hasStock ? (r.stockMatch.qtyByBranchId[b.id] || 0) : "-"),
+              r.hasStock ? r.stockQty : "-"
+            ]);
+            const gt = ["", "GRAND TOTAL", ...selectedBranches.map(b => brStockTotals[b.id] || 0), grandStockQty];
+            exportTableToExcel("Stock Breakdown", "combined_stock_breakdown.xlsx", headers, bRows, gt);
+          });
+          brHeading.appendChild(expBrBtn);
+          resultsArea.appendChild(brHeading);
+
+          const brWrap = document.createElement("div");
+          brWrap.className = "table-wrap";
+          const brTable = document.createElement("table");
+          let bHead = `<thead><tr><th>Product Code</th><th>Product Name</th>`;
+          for (const br of selectedBranches) {
+            bHead += `<th class="num">${escapeHtml(br.displayName)}</th>`;
+          }
+          bHead += `<th class="num">Row Stock Qty</th></tr></thead>`;
+          brTable.innerHTML = bHead;
+
+          const brTbody = document.createElement("tbody");
+          for (const r of rows) {
+            const tr = document.createElement("tr");
+            let h = `<td>${escapeHtml(r.product.code)}</td><td class="text-cell">${escapeHtml(r.product.name)}</td>`;
+            for (const br of selectedBranches) {
+              if (r.hasStock) {
+                const q = r.stockMatch.qtyByBranchId[br.id] || 0;
+                h += `<td class="num ${q < 0 ? "neg" : ""}">${formatInt(q)}</td>`;
+              } else {
+                h += `<td class="num">-</td>`;
+              }
+            }
+            h += r.hasStock
+              ? `<td class="num ${r.stockQty < 0 ? "neg" : ""}"><strong>${formatInt(r.stockQty)}</strong></td>`
+              : `<td class="num">-</td>`;
+            tr.innerHTML = h;
+            brTbody.appendChild(tr);
+          }
+
+          const bGt = document.createElement("tr");
+          bGt.className = "grand-total";
+          let bGtHtml = `<td></td><td>GRAND TOTAL</td>`;
+          for (const br of selectedBranches) {
+            const q = brStockTotals[br.id] || 0;
+            bGtHtml += `<td class="num ${q < 0 ? "neg" : ""}">${formatInt(q)}</td>`;
+          }
+          bGtHtml += `<td class="num ${grandStockQty < 0 ? "neg" : ""}">${formatInt(grandStockQty)}</td>`;
+          bGt.innerHTML = bGtHtml;
+          brTbody.appendChild(bGt);
+
+          brTable.appendChild(brTbody);
+          brWrap.appendChild(brTable);
+          resultsArea.appendChild(brWrap);
+
+          resultsArea.appendChild(
+            createEndTotalValueBox(
+              "Total Stock Value across selected branches",
+              `${selectedBranches.length} branches · pro-rated value`,
+              grandStockVal
+            )
+          );
+        }
+      }
+    }
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Products",
+      items: pur.products,
+      selectedSet: f.combProducts,
+      searchQuery: f.combSearchProd,
+      onSearchChange: val => { f.combSearchProd = val; },
+      onSelectionChange: updateCombinedResults,
+      unitLabel: "products"
+    });
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Regions (affects Sales Units, Value & Bonus)",
+      items: pur.regions,
+      selectedSet: f.combRegions,
+      searchQuery: f.combSearchReg,
+      onSearchChange: val => { f.combSearchReg = val; },
+      onSelectionChange: updateCombinedResults,
+      unitLabel: "regions"
+    });
+
+    if (stk) {
+      renderMultiSelectFilter({
+        container: filtersGrid,
+        title: "Stock branches (affects Stock Qty & Stock Value)",
+        items: stk.branches,
+        selectedSet: f.combBranches,
+        searchQuery: f.combSearchBr,
+        onSearchChange: val => { f.combSearchBr = val; },
+        onSelectionChange: updateCombinedResults,
+        unitLabel: "branches"
+      });
+    }
+
+    container.appendChild(resultsArea);
+    updateCombinedResults();
+  }
+
+  function renderIbsView(container) {
+    const ibs = getIbsFile();
+    if (!ibs) {
+      container.innerHTML = `<div class="empty-state">Upload an IBS Daily Sales &amp; Stock file to view IBS analytics.</div>`;
+      return;
+    }
+
+    const f = state.filters;
+
+    const strip = document.createElement("div");
+    strip.className = "status-strip";
+    const loadedBadge = document.createElement("span");
+    loadedBadge.className = "badge badge-teal";
+    loadedBadge.textContent = `${ibs.items.length} items × ${ibs.branches.length} branches (${ibs.records.length.toLocaleString()} rows) loaded`;
+    strip.appendChild(loadedBadge);
+    strip.appendChild(renderValidationBadge(ibs.validation, "IBS validation"));
+    container.appendChild(strip);
+
+    if (ibs.sheetWarning) {
+      const warn = document.createElement("div");
+      warn.className = "notice";
+      warn.textContent = ibs.sheetWarning;
+      container.appendChild(warn);
+    }
+
+    const filtersGrid = document.createElement("div");
+    filtersGrid.className = "filters-grid";
+    container.appendChild(filtersGrid);
+
+    const resultsArea = document.createElement("div");
+
+    function updateIbsResults() {
+      resultsArea.innerHTML = "";
+      const showSales = f.ibsView !== "stock";
+      const showStock = f.ibsView !== "sales";
+
+      const selectedItems = ibs.items.filter(it => f.ibsItems.has(it.id));
+      const selectedBranches = ibs.branches.filter(br => f.ibsBranches.has(br.id));
+      const useDateFilter = ibs.dates.length > 1;
+
+      const aggByItemId = new Map();
+      for (const it of selectedItems) {
+        aggByItemId.set(it.id, {
+          item: it,
+          salesQty: 0,
+          freeUnit: 0,
+          totalSales: 0,
+          salesValue: 0,
+          stock: 0,
+          stockValue: 0,
+          byBranch: {}
+        });
+      }
+
+      const brColTotals = {};
+      for (const br of selectedBranches) {
+        brColTotals[br.id] = { salesQty: 0, totalSales: 0, salesValue: 0, stock: 0 };
+      }
+
+      for (const rec of ibs.records) {
+        if (!f.ibsItems.has(rec.itemId)) continue;
+        if (!f.ibsBranches.has(rec.branchId)) continue;
+        if (useDateFilter && rec.date && !f.ibsDates.has(rec.date)) continue;
+
+        const bucket = aggByItemId.get(rec.itemId);
+        if (!bucket) continue;
+
+        bucket.salesQty += rec.salesQty;
+        bucket.freeUnit += rec.freeUnit;
+        bucket.totalSales += rec.totalSales;
+        bucket.salesValue += rec.salesValue;
+        bucket.stock += rec.stock;
+        bucket.stockValue += rec.stockValue;
+
+        if (!bucket.byBranch[rec.branchId]) {
+          bucket.byBranch[rec.branchId] = { salesQty: 0, totalSales: 0, salesValue: 0, stock: 0 };
+        }
+        const cell = bucket.byBranch[rec.branchId];
+        cell.salesQty += rec.salesQty;
+        cell.totalSales += rec.totalSales;
+        cell.salesValue += rec.salesValue;
+        cell.stock += rec.stock;
+
+        const brTot = brColTotals[rec.branchId];
+        if (brTot) {
+          brTot.salesQty += rec.salesQty;
+          brTot.totalSales += rec.salesQty + rec.freeUnit;
+          brTot.salesValue += rec.salesValue;
+          brTot.stock += rec.stock;
+        }
+      }
+
+      const rows = Array.from(aggByItemId.values());
+      const gt = rows.reduce(
+        (acc, r) => {
+          acc.salesQty += r.salesQty;
+          acc.freeUnit += r.freeUnit;
+          acc.totalSales += r.totalSales;
+          acc.salesValue += r.salesValue;
+          acc.stock += r.stock;
+          acc.stockValue += r.stockValue;
+          return acc;
+        },
+        { salesQty: 0, freeUnit: 0, totalSales: 0, salesValue: 0, stock: 0, stockValue: 0 }
+      );
+
+      const toolbar = document.createElement("div");
+      toolbar.className = "toolbar";
+
+      const left = document.createElement("div");
+      left.className = "toolbar-left";
+
+      const bdLabel = document.createElement("label");
+      bdLabel.className = "chk-label";
+      const bdCb = document.createElement("input");
+      bdCb.type = "checkbox";
+      bdCb.checked = f.ibsShowBreakdown;
+      bdCb.addEventListener("change", () => {
+        f.ibsShowBreakdown = bdCb.checked;
+        updateIbsResults();
+      });
+      bdLabel.append(bdCb, document.createTextNode("Show breakdown by branch"));
+      left.appendChild(bdLabel);
+
+      const viewLabel = document.createElement("label");
+      viewLabel.className = "chk-label";
+      viewLabel.append(document.createTextNode("Show: "));
+      const viewSel = document.createElement("select");
+      viewSel.className = "select-control";
+      viewSel.innerHTML = `
+        <option value="both">Sales + Stock</option>
+        <option value="sales">Sales only</option>
+        <option value="stock">Stock only</option>
+      `;
+      viewSel.value = f.ibsView;
+      viewSel.addEventListener("change", () => {
+        f.ibsView = viewSel.value;
+        updateIbsResults();
+      });
+      viewLabel.appendChild(viewSel);
+      left.appendChild(viewLabel);
+
+      const right = document.createElement("div");
+      right.className = "toolbar-right";
+
+      const exportBtn = document.createElement("button");
+      exportBtn.type = "button";
+      exportBtn.className = "btn btn-primary";
+      exportBtn.textContent = "Export to Excel";
+      exportBtn.addEventListener("click", () => {
+        const headers = ["Item Code", "Item Name"];
+        if (showSales) headers.push("Sales Quantity", "Free Unit", "Total Sales", "Sales Value");
+        if (showStock) headers.push("Stock", "Stock Value");
+        const dataRows = rows.map(r => {
+          const line = [r.item.code, r.item.name];
+          if (showSales) line.push(r.salesQty, r.freeUnit, r.totalSales, Number(r.salesValue.toFixed(2)));
+          if (showStock) line.push(r.stock, Number(r.stockValue.toFixed(2)));
+          return line;
+        });
+        const gtRow = ["", "GRAND TOTAL"];
+        if (showSales) gtRow.push(gt.salesQty, gt.freeUnit, gt.totalSales, Number(gt.salesValue.toFixed(2)));
+        if (showStock) gtRow.push(gt.stock, Number(gt.stockValue.toFixed(2)));
+        exportTableToExcel("IBS Summary", "ibs_sales_stock.xlsx", headers, dataRows, gtRow);
+      });
+      right.appendChild(exportBtn);
+
+      toolbar.append(left, right);
+      resultsArea.appendChild(toolbar);
+
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      const table = document.createElement("table");
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            ${showSales ? `<th class="num">Sales Quantity</th><th class="num">Free Unit</th><th class="num">Total Sales</th><th class="num">Sales Value</th>` : ""}
+            ${showStock ? `<th class="num">Stock</th><th class="num">Stock Value</th>` : ""}
+          </tr>
+        </thead>
+      `;
+      const tbody = document.createElement("tbody");
+
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(r.item.code)}</td>
+          <td class="text-cell">${escapeHtml(r.item.name)}</td>
+          ${showSales ? `<td class="num ${r.salesQty < 0 ? "neg" : ""}">${formatInt(r.salesQty)}</td>
+          <td class="num ${r.freeUnit < 0 ? "neg" : ""}">${formatInt(r.freeUnit)}</td>
+          <td class="num ${r.totalSales < 0 ? "neg" : ""}">${formatInt(r.totalSales)}</td>
+          <td class="num ${r.salesValue < 0 ? "neg" : ""}">${formatDec(r.salesValue)}</td>` : ""}
+          ${showStock ? `<td class="num ${r.stock < 0 ? "neg" : ""}">${formatInt(r.stock)}</td>
+          <td class="num ${r.stockValue < 0 ? "neg" : ""}">${formatDec(r.stockValue)}</td>` : ""}
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const gtTr = document.createElement("tr");
+      gtTr.className = "grand-total";
+      gtTr.innerHTML = `
+        <td></td>
+        <td>GRAND TOTAL (${selectedItems.length} selected items)</td>
+        ${showSales ? `<td class="num ${gt.salesQty < 0 ? "neg" : ""}">${formatInt(gt.salesQty)}</td>
+        <td class="num ${gt.freeUnit < 0 ? "neg" : ""}">${formatInt(gt.freeUnit)}</td>
+        <td class="num ${gt.totalSales < 0 ? "neg" : ""}">${formatInt(gt.totalSales)}</td>
+        <td class="num ${gt.salesValue < 0 ? "neg" : ""}">${formatDec(gt.salesValue)}</td>` : ""}
+        ${showStock ? `<td class="num ${gt.stock < 0 ? "neg" : ""}">${formatInt(gt.stock)}</td>
+        <td class="num ${gt.stockValue < 0 ? "neg" : ""}">${formatDec(gt.stockValue)}</td>` : ""}
+      `;
+      tbody.appendChild(gtTr);
+
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      resultsArea.appendChild(wrap);
+
+      if (showSales) resultsArea.appendChild(
+        createEndTotalValueBox(
+          "Total Sales Value (selected branches)",
+          `${selectedBranches.length} branches · ${selectedItems.length} items`,
+          gt.salesValue
+        )
+      );
+
+      if (f.ibsShowBreakdown) {
+        const useTotalSalesBasis = f.ibsUnitsBasis === "totalSales";
+        const getUnitsVal = obj => (useTotalSalesBasis ? obj.totalSales : obj.salesQty);
+
+        // columns shown per group, depending on the Sales / Stock selection
+        const subLabels = [];
+        const kinds = [];
+        if (showSales) { subLabels.push("Units", "Value"); kinds.push("int", "dec"); }
+        if (showStock) { subLabels.push("Stock"); kinds.push("int"); }
+        const nSub = subLabels.length;
+        const valsOf = o => {
+          const a = [];
+          if (showSales) a.push(getUnitsVal(o), o.salesValue);
+          if (showStock) a.push(o.stock);
+          return a;
+        };
+        const exportCell = (v, kind) => (v === 0 ? "-" : kind === "dec" ? Number(v.toFixed(2)) : v);
+
+        let totalGrpUnits = 0;
+        let totalGrpValue = 0;
+        let totalGrpStock = 0;
+        for (const r of rows) {
+          totalGrpUnits += getUnitsVal(r);
+          totalGrpValue += r.salesValue;
+          totalGrpStock += r.stock;
+        }
+
+        const expectedMainUnits = useTotalSalesBasis ? gt.totalSales : gt.salesQty;
+        const unitsDiff = totalGrpUnits - expectedMainUnits;
+        const valDiff = totalGrpValue - gt.salesValue;
+        const stockDiff = totalGrpStock - gt.stock;
+        const isConsistent =
+          (!showSales || (Math.abs(unitsDiff) <= 0.01 && Math.abs(valDiff) <= 0.05)) &&
+          (!showStock || Math.abs(stockDiff) <= 0.01);
+
+        const heading = document.createElement("div");
+        heading.className = "section-heading";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.style.display = "flex";
+        titleWrap.style.alignItems = "center";
+        titleWrap.style.gap = "8px";
+        titleWrap.style.flexWrap = "wrap";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = `Breakdown by Selected Branch (${selectedBranches.length} branches)`;
+        titleWrap.appendChild(titleSpan);
+
+        const consBadge = document.createElement("span");
+        if (isConsistent) {
+          consBadge.className = "badge badge-green";
+          consBadge.textContent = "matches main table";
+        } else {
+          consBadge.className = "badge badge-red";
+          const diffParts = [];
+          if (showSales) diffParts.push(`Units ${formatExact(unitsDiff)}`, `Value ${formatDec(valDiff)}`);
+          if (showStock) diffParts.push(`Stock ${formatExact(stockDiff)}`);
+          consBadge.textContent = `diff vs main table: ${diffParts.join(", ")}`;
+        }
+        titleWrap.appendChild(consBadge);
+
+        const controlsWrap = document.createElement("div");
+        controlsWrap.style.display = "flex";
+        controlsWrap.style.alignItems = "center";
+        controlsWrap.style.gap = "8px";
+        controlsWrap.style.flexWrap = "wrap";
+
+        const basisLabel = document.createElement("label");
+        basisLabel.style.fontSize = "0.82rem";
+        basisLabel.style.fontWeight = "600";
+        basisLabel.textContent = "Units basis: ";
+
+        const basisSelect = document.createElement("select");
+        basisSelect.className = "select-control";
+        basisSelect.innerHTML = `
+          <option value="salesQty">Sales Quantity</option>
+          <option value="totalSales">Total Sales (Sales Quantity + Free Unit)</option>
+        `;
+        basisSelect.value = f.ibsUnitsBasis;
+        basisSelect.addEventListener("change", () => {
+          f.ibsUnitsBasis = basisSelect.value;
+          updateIbsResults();
+        });
+        basisLabel.appendChild(basisSelect);
+
+        const expBdBtn = document.createElement("button");
+        expBdBtn.type = "button";
+        expBdBtn.className = "btn btn-primary btn-xs";
+        expBdBtn.textContent = "Export Breakdown to Excel";
+        expBdBtn.addEventListener("click", () => {
+          const sub = subLabels;
+          const n = nSub;
+          const row1 = ["Item Name", "Total (selected branches)", ...Array(n - 1).fill("")];
+          const row2 = ["", ...sub];
+          const merges = [
+            { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+            { s: { r: 0, c: 1 }, e: { r: 0, c: n } }
+          ];
+
+          selectedBranches.forEach((br, idx) => {
+            const startCol = 1 + n + idx * n;
+            row1.push(br.displayName, ...Array(n - 1).fill(""));
+            row2.push(...sub);
+            merges.push({ s: { r: 0, c: startCol }, e: { r: 0, c: startCol + n - 1 } });
+          });
+
+          const dataRows = rows.map(r => {
+            const line = [r.item.name];
+            valsOf(r).forEach((v, i) => line.push(exportCell(v, kinds[i])));
+            for (const br of selectedBranches) {
+              const cell = r.byBranch[br.id];
+              if (!cell) {
+                kinds.forEach(() => line.push("-"));
+              } else {
+                valsOf(cell).forEach((v, i) => line.push(exportCell(v, kinds[i])));
+              }
+            }
+            return line;
+          });
+
+          const gtRow = ["GRAND TOTAL"];
+          const gv = [];
+          if (showSales) gv.push(totalGrpUnits, totalGrpValue);
+          if (showStock) gv.push(totalGrpStock);
+          gv.forEach((v, i) => gtRow.push(kinds[i] === "dec" ? Number(v.toFixed(2)) : v));
+          for (const br of selectedBranches) {
+            const bTot = brColTotals[br.id] || { salesQty: 0, totalSales: 0, salesValue: 0, stock: 0 };
+            valsOf(bTot).forEach((v, i) => gtRow.push(kinds[i] === "dec" ? Number(v.toFixed(2)) : v));
+          }
+
+          exportTableToExcel(
+            "IBS Branch Breakdown",
+            "ibs_branch_breakdown.xlsx",
+            [row1, row2],
+            dataRows,
+            gtRow,
+            merges
+          );
+        });
+
+        if (showSales) controlsWrap.append(basisLabel);
+        controlsWrap.append(expBdBtn);
+        heading.append(titleWrap, controlsWrap);
+        resultsArea.appendChild(heading);
+
+        const bdWrap = document.createElement("div");
+        bdWrap.className = "table-wrap";
+        bdWrap.dir = "ltr";
+
+        const bdTable = document.createElement("table");
+        bdTable.className = "grouped-breakdown-table";
+
+        const thead = document.createElement("thead");
+        const tr1 = document.createElement("tr");
+        const tr2 = document.createElement("tr");
+
+        const thItem = document.createElement("th");
+        thItem.rowSpan = 2;
+        thItem.textContent = "Item Name";
+        tr1.appendChild(thItem);
+
+        const thTotGrp = document.createElement("th");
+        thTotGrp.colSpan = nSub;
+        thTotGrp.className = "group-header grp-total grp-total-start";
+        thTotGrp.textContent = "Total (selected branches)";
+        tr1.appendChild(thTotGrp);
+
+        subLabels.forEach((subLabel, sIdx) => {
+          const thSub = document.createElement("th");
+          thSub.className = `num sub-header grp-total ${sIdx === 0 ? "grp-total-start" : ""}`;
+          thSub.textContent = subLabel;
+          tr2.appendChild(thSub);
+        });
+
+        selectedBranches.forEach((br, bIdx) => {
+          const altClass = bIdx % 2 === 1 ? "grp-alt" : "";
+          const thBr = document.createElement("th");
+          thBr.colSpan = nSub;
+          thBr.className = `group-header ${altClass} grp-start`;
+          thBr.title = br.code ? `Branch Code: ${br.code}` : br.displayName;
+          thBr.textContent = br.displayName;
+          tr1.appendChild(thBr);
+
+          subLabels.forEach((subLabel, sIdx) => {
+            const thSub = document.createElement("th");
+            thSub.className = `num sub-header ${altClass} ${sIdx === 0 ? "grp-start" : ""}`;
+            thSub.textContent = subLabel;
+            tr2.appendChild(thSub);
+          });
+        });
+
+        thead.append(tr1, tr2);
+        bdTable.appendChild(thead);
+
+        const formatCellInt = val => (Math.abs(val) < 1e-9 ? "-" : formatInt(val));
+        const formatCellDec = val => (Math.abs(val) < 1e-9 ? "-" : formatDec(val));
+        const addCells = (tr, vals, extraClass, firstClass) => {
+          vals.forEach((v, i) => {
+            const td = document.createElement("td");
+            td.className = `num ${extraClass} ${i === 0 ? firstClass : ""} ${v < 0 ? "neg" : ""}`;
+            td.textContent = kinds[i] === "dec" ? formatCellDec(v) : formatCellInt(v);
+            tr.appendChild(td);
+          });
+        };
+
+        const bdTbody = document.createElement("tbody");
+        for (const r of rows) {
+          const tr = document.createElement("tr");
+
+          const tdName = document.createElement("td");
+          tdName.className = "text-cell";
+          tdName.title = `${r.item.name} (${r.item.code})`;
+          tdName.textContent = r.item.name;
+          tr.appendChild(tdName);
+
+          addCells(tr, valsOf(r), "grp-total", "grp-total-start");
+
+          selectedBranches.forEach((br, bIdx) => {
+            const altClass = bIdx % 2 === 1 ? "grp-alt" : "";
+            const cell = r.byBranch[br.id];
+            addCells(tr, cell ? valsOf(cell) : kinds.map(() => 0), altClass, "grp-start");
+          });
+
+          bdTbody.appendChild(tr);
+        }
+
+        const gtTr2 = document.createElement("tr");
+        gtTr2.className = "grand-total";
+
+        const tdGtLabel = document.createElement("td");
+        tdGtLabel.textContent = `GRAND TOTAL (${selectedItems.length} items)`;
+        gtTr2.appendChild(tdGtLabel);
+
+        const gtVals = [];
+        if (showSales) gtVals.push(totalGrpUnits, totalGrpValue);
+        if (showStock) gtVals.push(totalGrpStock);
+        addCells(gtTr2, gtVals, "", "grp-total-start");
+
+        selectedBranches.forEach(br => {
+          const bTot = brColTotals[br.id] || { salesQty: 0, totalSales: 0, salesValue: 0, stock: 0 };
+          addCells(gtTr2, valsOf(bTot), "", "grp-start");
+        });
+
+        bdTbody.appendChild(gtTr2);
+        bdTable.appendChild(bdTbody);
+        bdWrap.appendChild(bdTable);
+        resultsArea.appendChild(bdWrap);
+
+        if (showSales) resultsArea.appendChild(
+          createEndTotalValueBox(
+            "Total Sales Value across selected branches",
+            `${selectedBranches.length} branches · ${selectedItems.length} items`,
+            totalGrpValue
+          )
+        );
+      }
+    }
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Items",
+      items: ibs.items,
+      selectedSet: f.ibsItems,
+      searchQuery: f.ibsSearchItem,
+      onSearchChange: val => { f.ibsSearchItem = val; },
+      onSelectionChange: updateIbsResults,
+      unitLabel: "items"
+    });
+
+    renderMultiSelectFilter({
+      container: filtersGrid,
+      title: "Branches",
+      items: ibs.branches,
+      selectedSet: f.ibsBranches,
+      searchQuery: f.ibsSearchBr,
+      onSearchChange: val => { f.ibsSearchBr = val; },
+      onSelectionChange: updateIbsResults,
+      unitLabel: "branches"
+    });
+
+    if (ibs.dates.length > 1) {
+      const dateItems = ibs.dates.map(d => ({ id: d, displayName: d }));
+      renderMultiSelectFilter({
+        container: filtersGrid,
+        title: "Dates",
+        items: dateItems,
+        selectedSet: f.ibsDates,
+        searchQuery: f.ibsSearchDate,
+        onSearchChange: val => { f.ibsSearchDate = val; },
+        onSelectionChange: updateIbsResults,
+        unitLabel: "dates"
+      });
+    }
+
+    container.appendChild(resultsArea);
+    updateIbsResults();
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderFileCards() {
+    const errorArea = document.getElementById("errorArea");
+    errorArea.innerHTML = "";
+    if (state.errors.length > 0) {
+      const box = document.createElement("div");
+      box.className = "error-box";
+      box.innerHTML = `<strong>File Load Errors:</strong><ul>` +
+        state.errors.map(e => `<li>${escapeHtml(e)}</li>`).join("") +
+        `</ul>`;
+      errorArea.appendChild(box);
+    }
+
+    const fileList = document.getElementById("fileList");
+    fileList.innerHTML = "";
+
+    state.files.forEach((f, idx) => {
+      const card = document.createElement("div");
+      card.className = "file-card";
+
+      const badgeClass =
+        f.type === "purchasing" ? "badge-blue" :
+        f.type === "stock" ? "badge-purple" : "badge-teal";
+
+      let metaText = "";
+      if (f.type === "purchasing") {
+        metaText = `${f.products.length} products, ${f.regions.length} regions`;
+      } else if (f.type === "stock") {
+        metaText = `${f.products.length} products, ${f.listedBranchCount} branches + Other/unlisted`;
+      } else if (f.type === "ibs") {
+        metaText = `${f.items.length} items, ${f.branches.length} branches, ${f.records.length.toLocaleString()} rows`;
+      }
+
+      const top = document.createElement("div");
+      top.className = "file-card-top";
+      top.innerHTML = `
+        <div>
+          <div class="file-name">${escapeHtml(f.fileName)}</div>
+          <div style="margin-top:4px;"><span class="badge ${badgeClass}">${escapeHtml(f.typeLabel)}</span></div>
+        </div>
+      `;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "btn btn-xs btn-danger";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => removeFile(idx));
+      top.appendChild(removeBtn);
+
+      const meta = document.createElement("div");
+      meta.className = "file-meta";
+      meta.textContent = metaText;
+
+      card.append(top, meta);
+      card.appendChild(renderValidationBadge(f.validation, "File totals"));
+
+      if (f.sheetWarning) {
+        const warnBadge = document.createElement("span");
+        warnBadge.className = "badge badge-warn";
+        warnBadge.textContent = f.sheetWarning;
+        card.appendChild(warnBadge);
+      }
+
+      fileList.appendChild(card);
+    });
+  }
+
+  function renderAll() {
+    renderFileCards();
+
+    const workspaceCard = document.getElementById("workspaceCard");
+    if (state.files.length === 0) {
+      workspaceCard.style.display = "none";
+      return;
+    }
+    workspaceCard.style.display = "block";
+
+    const pur = getPurchasingFile();
+    const stk = getStockFile();
+    const ibs = getIbsFile();
+
+    const tabs = [
+      {
+        id: "combined",
+        label: pur && stk ? "Sales + Stock (Combined)" : "Sales (Purchasing)",
+        enabled: Boolean(pur)
+      },
+      {
+        id: "stock",
+        label: "Stock Only",
+        enabled: Boolean(stk)
+      },
+      {
+        id: "ibs",
+        label: "IBS Daily Sales & Stock",
+        enabled: Boolean(ibs)
+      }
+    ];
+
+    const currentTabObj = tabs.find(t => t.id === state.activeTab);
+    if (!currentTabObj || !currentTabObj.enabled) {
+      const firstEnabled = tabs.find(t => t.enabled);
+      if (firstEnabled) state.activeTab = firstEnabled.id;
+    }
+
+    const tabsBar = document.getElementById("tabsBar");
+    tabsBar.innerHTML = "";
+    for (const t of tabs) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `tab-btn ${state.activeTab === t.id ? "active" : ""}`;
+      btn.textContent = t.label;
+      btn.disabled = !t.enabled;
+      btn.addEventListener("click", () => {
+        state.activeTab = t.id;
+        renderAll();
+      });
+      tabsBar.appendChild(btn);
+    }
+
+    const viewContainer = document.getElementById("viewContainer");
+    viewContainer.innerHTML = "";
+
+    if (state.activeTab === "combined") {
+      renderCombinedView(viewContainer);
+    } else if (state.activeTab === "stock") {
+      renderStockView(viewContainer);
+    } else if (state.activeTab === "ibs") {
+      renderIbsView(viewContainer);
+    }
+  }
+
+  const uploadZone = document.getElementById("uploadZone");
+  const fileInput = document.getElementById("fileInput");
+
+  uploadZone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", e => {
+    const picked = Array.from(e.target.files || []);
+    // iOS Safari: resetting the input before the files are fully read breaks them ("I/O" error).
+    // So reset only AFTER reading finishes.
+    handleFiles(picked).finally(() => { try { fileInput.value = ""; } catch (_) {} });
+  });
+
+  uploadZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    uploadZone.classList.add("dragover");
+  });
+  uploadZone.addEventListener("dragleave", () => {
+    uploadZone.classList.remove("dragover");
+  });
+  uploadZone.addEventListener("drop", e => {
+    e.preventDefault();
+    uploadZone.classList.remove("dragover");
+    handleFiles(Array.from(e.dataTransfer.files || []));
+  });
+
+  document.getElementById("clearAllFilesBtn").addEventListener("click", () => {
+    state.files = [];
+    state.errors = [];
+    syncFiltersWithLoadedFiles();
+    renderAll();
+  });
+
+  document.getElementById("dirToggleBtn").addEventListener("click", () => {
+    const html = document.documentElement;
+    html.dir = html.dir === "rtl" ? "ltr" : "rtl";
+  });
+})();
+</script>
+</body>
+</html>
